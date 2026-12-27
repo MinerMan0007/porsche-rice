@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start, stop or restart the Quickshell desktop: start | stop | restart | log
+set -euo pipefail
+export QS_ICON_THEME="${QS_ICON_THEME:-Papirus-Dark}"
+start() {
+    command -v qs >/dev/null || { echo "quickshell is not installed" >&2; exit 1; }
+    qs --no-duplicate --daemonize
+}
+stop() { qs kill 2>/dev/null || true; }
+case ${1:-} in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; sleep 0.5; start ;;
+    log) qs log ;;
+    *) echo "Usage: porsche-shell {start|stop|restart|log}" >&2; exit 2 ;;
+esac

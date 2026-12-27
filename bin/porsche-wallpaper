@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Animated wallpaper control: start | stop | toggle | status | set FILE
+set -euo pipefail
+
+data="${XDG_DATA_HOME:-$HOME/.local/share}/porsche-rice"
+pidfile="${XDG_RUNTIME_DIR:?}/porsche-wallpaper.pid"
+
+say() { echo "$*"; if [[ ! -t 1 ]] && command -v notify-send >/dev/null; then notify-send -a Wallpaper "Wallpaper" "$*" || true; fi; }
+has_gpu() { compgen -G '/dev/dri/renderD*' >/dev/null; }
+
+running() {
+    [[ -f $pidfile ]] || return 1
+    local pid; pid=$(<"$pidfile")
+    # Check the name too, in case the pid was reused.
+    [[ $pid =~ ^[0-9]+$ && $(cat "/proc/$pid/comm" 2>/dev/null) == mpvpaper ]]
+}
+
+video() {
+    local f
+    # Without a GPU, prefer the lighter copy made by `set`.
+    if ! has_gpu && [[ -f $data/wallpaper-lite.mp4 ]]; then echo "$data/wallpaper-lite.mp4"; return; fi
+    for f in "$data"/wallpaper.{mp4,webm,mkv,mov}; do [[ -f $f ]] && { echo "$f"; return; }; done
+    return 1
+}
+
+start() {
+    running && return 0
+    command -v mpvpaper >/dev/null || { say "mpvpaper is not installed"; return 1; }
+    local file; file=$(video) || { say "No wallpaper yet. Run: porsche-wallpaper set FILE"; return 1; }
+    # Without a GPU, two render threads cost far less CPU than one per core.
+    has_gpu || export LP_NUM_THREADS=2
+    # --auto-pause stops decoding while the wallpaper is hidden by windows.
+    setsid mpvpaper --auto-pause -o "no-audio loop-file=inf hwdec=auto-safe profile=fast panscan=1.0 no-config" ALL "$file" >/dev/null 2>&1 &
+    echo $! >"$pidfile"
+}
+
+stop() { if running; then kill "$(<"$pidfile")"; fi; rm -f "$pidfile"; }
+
+set_file() {
+    local src=${1:-}
+    [[ -f $src ]] || { echo "Usage: porsche-wallpaper set FILE" >&2; return 1; }
+    command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; return 1; }
+    [[ $(ffprobe -v error -select_streams v:0 -show_entries stream=codec_type -of csv=p=0 "$src" | head -1) == video* ]] \
+        || { echo "Not a video file: $src" >&2; return 1; }
+    local ext=${src##*.}; ext=${ext,,}
+    case $ext in mp4|webm|mkv|mov) ;; *) echo "Unsupported extension: .$ext" >&2; return 1 ;; esac
+    mkdir -p "$data"
+    local tmp; tmp=$(mktemp -d "$data/.new.XXXXXX")
+    trap 'rm -rf "$tmp"' RETURN
+    cp -- "$src" "$tmp/wallpaper.$ext"
+    ffmpeg -v error -y -ss 1 -i "$src" -frames:v 1 "$tmp/lock.png"
+    if ! has_gpu; then
+        echo "No GPU found: making a 15 fps copy that is cheaper to draw (the original is kept)..."
+        ffmpeg -v error -y -i "$src" -an -vf "fps=15,scale=-2:1080" -c:v libx264 -preset fast -tune fastdecode -crf 21 -pix_fmt yuv420p "$tmp/wallpaper-lite.mp4"
+    fi
+    stop
+    rm -f "$data"/wallpaper.{mp4,webm,mkv,mov} "$data/wallpaper-lite.mp4"
+    mv "$tmp"/* "$data/"
+    echo "Wallpaper installed in $data"
+    if [[ -n ${WAYLAND_DISPLAY:-} ]]; then start; fi
+}
+
+case ${1:-} in
+    start) start ;;
+    stop) stop ;;
+    toggle) if running; then stop; else start; fi ;;
+    status) if running; then echo "running: $(video)"; else echo "stopped"; fi ;;
+    set) set_file "${2:-}" ;;
+    *) echo "Usage: porsche-wallpaper {start|stop|toggle|status|set FILE}" >&2; exit 2 ;;
+esac

@@ -1,0 +1,5 @@
+hl.on("hyprland.start", function()
+    hl.exec_cmd("~/.local/bin/porsche-wallpaper start")
+    hl.exec_cmd("~/.local/bin/porsche-shell start")
+    hl.exec_cmd("test -x /usr/lib/polkit-kde-authentication-agent-1 && /usr/lib/polkit-kde-authentication-agent-1")
+end)
