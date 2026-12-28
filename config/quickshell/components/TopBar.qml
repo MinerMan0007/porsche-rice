@@ -83,6 +83,7 @@ PanelWindow {
             Label { text: Qt.formatDateTime(Time.now, "ddd d MMM"); color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
             Label { text: Qt.formatDateTime(Time.now, "HH:mm"); font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
         }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("calendar") }
     }
 
     // --- Right: system state and panel buttons ---
@@ -124,6 +125,7 @@ PanelWindow {
                         color: Theme.red
                     }
                 }
+                IconButton { size: 32; iconSize: 17; icon: Icons.keyboard; onClicked: Ui.toggle("keybinds") }
                 IconButton { size: 32; iconSize: 17; icon: Icons.settings; onClicked: Ui.toggle("control") }
             }
         }

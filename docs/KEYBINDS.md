@@ -1,5 +1,7 @@
 # Keyboard shortcuts
 
+The keyboard button in the bar shows the shortcuts in use, read live from Hyprland. To give your own binds a name and category there, add `{ description = "Applications: My app" }` to `hl.bind`.
+
 | Keys | Action |
 |---|---|
 | **Shell** | |

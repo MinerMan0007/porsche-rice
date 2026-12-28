@@ -10,6 +10,7 @@ PanelWindow {
     id: root
     required property string name                 // matches Ui.panel
     property bool centered: false                 // centre, or top right below the bar
+    property bool topCenter: false                // centred just below the bar
     property real panelWidth: 400
     property real panelHeight: 500
     readonly property bool open: Ui.panel === name
@@ -35,11 +36,11 @@ PanelWindow {
         id: card
         width: root.panelWidth
         height: Math.min(root.panelHeight, root.height - 80)
-        x: root.centered ? (root.width - width) / 2 : root.width - width - 12
+        x: root.centered || root.topCenter ? (root.width - width) / 2 : root.width - width - 12
         y: (root.centered ? Math.max(70, root.height * 0.2) : 62) - (1 - root.progress) * 24
         opacity: root.progress
         scale: 0.97 + 0.03 * root.progress
-        transformOrigin: root.centered ? Item.Center : Item.TopRight
+        transformOrigin: root.centered ? Item.Center : root.topCenter ? Item.Top : Item.TopRight
         Behavior on height { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
 
         // Swallow clicks so they do not reach the click-away area.

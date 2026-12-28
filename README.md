@@ -25,6 +25,7 @@ The installer replaces `hypr/hyprland.lua`, `hypr/hyprlock.conf`, `quickshell/` 
 |---|---|
 | Monitors, keyboard layout, any Hyprland override | `~/.config/hypr/local.lua` (never overwritten) |
 | Terminal, workspaces, widgets, night light, weather | `~/.config/quickshell/Config.qml` |
+| Wallpaper (video or image) | `~/.config/porsche-rice/wallpaper.conf` (never overwritten) |
 | Colours, fonts, radii, animation speed | `~/.config/quickshell/styles/Theme.qml` |
 
 Weather is off until you set coordinates in `Config.qml`. It then asks open-meteo.com for the forecast every 30 minutes.

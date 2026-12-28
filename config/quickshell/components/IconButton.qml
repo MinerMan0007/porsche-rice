@@ -9,6 +9,7 @@ Rectangle {
     property int iconSize: Math.round(size * 0.5)
     property color accent: Theme.pink
     property bool active: false
+    property real hoverScale: 1
     signal clicked()
 
     implicitWidth: size
@@ -16,7 +17,7 @@ Rectangle {
     radius: size / 2
     opacity: enabled ? 1 : 0.35
     color: active ? accent : area.containsMouse ? Theme.cardHover : Theme.alpha(Theme.cardHover, 0)
-    scale: area.pressed ? 0.9 : 1
+    scale: area.pressed ? 0.9 : area.containsMouse ? hoverScale : 1
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
 

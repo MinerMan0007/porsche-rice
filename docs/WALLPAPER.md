@@ -10,6 +10,8 @@ The video is not included, and its site only offers it through a download button
 ~/.local/bin/porsche-wallpaper set ~/Downloads/<file>.mp4
 ```
 
-This copies the video, takes a still for the lock screen and starts playback. It loops without sound and pauses while hidden by windows. Without a GPU, a 15 fps copy is made and played instead; the original is kept.
+This writes the path to `~/.config/porsche-rice/wallpaper.conf`, takes a still for the lock screen and starts playback. It loops without sound and pauses while hidden by windows. Without a GPU, a 15 fps copy is made and played instead; the original is kept.
 
-Other commands: `porsche-wallpaper start`, `stop`, `toggle`, `status`. Any mp4, webm, mkv or mov file works.
+The file is used where it is, so keep it there. You can also edit the path in `wallpaper.conf` yourself, then run `porsche-wallpaper restart`. Videos (mp4, webm, mkv, mov, gif) and images (png, jpg, webp, bmp, avif, jxl) work.
+
+Other commands: `porsche-wallpaper start`, `stop`, `toggle`, `status`.

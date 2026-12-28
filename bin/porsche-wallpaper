@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Animated wallpaper control: start | stop | toggle | status | set FILE
+# Animated wallpaper control: start | stop | restart | toggle | status | set FILE
+# The wallpaper path lives in ~/.config/porsche-rice/wallpaper.conf.
 set -euo pipefail
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}/porsche-rice"
+config="${XDG_CONFIG_HOME:-$HOME/.config}/porsche-rice/wallpaper.conf"
 pidfile="${XDG_RUNTIME_DIR:?}/porsche-wallpaper.pid"
 
 say() { echo "$*"; if [[ ! -t 1 ]] && command -v notify-send >/dev/null; then notify-send -a Wallpaper "Wallpaper" "$*" || true; fi; }
@@ -15,22 +17,58 @@ running() {
     [[ $pid =~ ^[0-9]+$ && $(cat "/proc/$pid/comm" 2>/dev/null) == mpvpaper ]]
 }
 
-video() {
-    local f
-    # Without a GPU, prefer the lighter copy made by `set`.
-    if ! has_gpu && [[ -f $data/wallpaper-lite.mp4 ]]; then echo "$data/wallpaper-lite.mp4"; return; fi
+is_image() { case ${1,,} in *.png|*.jpg|*.jpeg|*.webp|*.bmp|*.avif|*.jxl) ;; *) return 1 ;; esac; }
+
+# The path from wallpaper.conf, or the installed Porsche video if that is unusable.
+source_file() {
+    local f=""
+    [[ -f $config ]] && f=$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$config" | tail -1 | sed 's/[[:space:]]*$//')
+    f=${f/#\~\//$HOME/}
+    if [[ -f $f ]]; then echo "$f"; return; fi
+    [[ -z $f ]] || echo "Not found: $f (see $config)" >&2
     for f in "$data"/wallpaper.{mp4,webm,mkv,mov}; do [[ -f $f ]] && { echo "$f"; return; }; done
     return 1
 }
 
+# Makes the lock screen still, and a lighter copy when there is no GPU.
+# Does nothing unless the wallpaper changed since last time.
+prepare() {
+    local src=$1 stamp tmp
+    stamp="$src $(stat -c %Y -- "$src")"
+    [[ -f $data/prepared && $(<"$data/prepared") == "$stamp" ]] && return 0
+    # Files made by an earlier version of this script are still good.
+    if [[ ! -f $data/prepared && $src == "$data"/wallpaper.* && -s $data/lock.png ]] && { has_gpu || [[ -f $data/wallpaper-lite.mp4 ]]; }; then
+        echo "$stamp" >"$data/prepared"; return 0
+    fi
+    command -v ffmpeg >/dev/null || { say "ffmpeg is required"; return 1; }
+    mkdir -p "$data"
+    tmp=$(mktemp -d "$data/.new.XXXXXX")
+    trap 'rm -rf "$tmp"; trap - RETURN' RETURN
+    if ! is_image "$src"; then ffmpeg -v error -y -ss 1 -i "$src" -frames:v 1 -update 1 "$tmp/lock.png" || true; fi
+    # Images, and videos shorter than a second, use the first frame.
+    [[ -s $tmp/lock.png ]] || ffmpeg -v error -y -i "$src" -frames:v 1 -update 1 "$tmp/lock.png" || { say "Cannot read: $src"; return 1; }
+    if ! has_gpu && ! is_image "$src"; then
+        say "No GPU found: making a 15 fps copy that is cheaper to draw (the original is kept)..."
+        ffmpeg -v error -y -i "$src" -an -vf "fps=15,scale=-2:1080" -c:v libx264 -preset fast -tune fastdecode -crf 21 -pix_fmt yuv420p "$tmp/wallpaper-lite.mp4" || { say "Cannot convert: $src"; return 1; }
+    fi
+    rm -f "$data/wallpaper-lite.mp4"
+    mv "$tmp"/* "$data/"
+    echo "$stamp" >"$data/prepared"
+}
+
+# What to play. Without a GPU, prefer the lighter copy.
+playable() { if ! has_gpu && ! is_image "$1" && [[ -f $data/wallpaper-lite.mp4 ]]; then echo "$data/wallpaper-lite.mp4"; else echo "$1"; fi; }
+
 start() {
     running && return 0
     command -v mpvpaper >/dev/null || { say "mpvpaper is not installed"; return 1; }
-    local file; file=$(video) || { say "No wallpaper yet. Run: porsche-wallpaper set FILE"; return 1; }
+    local file; file=$(source_file) || { say "No wallpaper yet. Run: porsche-wallpaper set FILE"; return 1; }
+    prepare "$file" || return 1
+    file=$(playable "$file")
     # Without a GPU, two render threads cost far less CPU than one per core.
     has_gpu || export LP_NUM_THREADS=2
     # --auto-pause stops decoding while the wallpaper is hidden by windows.
-    setsid mpvpaper --auto-pause -o "no-audio loop-file=inf hwdec=auto-safe profile=fast panscan=1.0 no-config" ALL "$file" >/dev/null 2>&1 &
+    setsid mpvpaper --auto-pause -o "no-audio loop-file=inf image-display-duration=inf hwdec=auto-safe profile=fast panscan=1.0 no-config" ALL "$file" >/dev/null 2>&1 &
     echo $! >"$pidfile"
 }
 
@@ -39,32 +77,22 @@ stop() { if running; then kill "$(<"$pidfile")"; fi; rm -f "$pidfile"; }
 set_file() {
     local src=${1:-}
     [[ -f $src ]] || { echo "Usage: porsche-wallpaper set FILE" >&2; return 1; }
-    command -v ffmpeg >/dev/null || { echo "ffmpeg is required" >&2; return 1; }
-    [[ $(ffprobe -v error -select_streams v:0 -show_entries stream=codec_type -of csv=p=0 "$src" | head -1) == video* ]] \
-        || { echo "Not a video file: $src" >&2; return 1; }
-    local ext=${src##*.}; ext=${ext,,}
-    case $ext in mp4|webm|mkv|mov) ;; *) echo "Unsupported extension: .$ext" >&2; return 1 ;; esac
-    mkdir -p "$data"
-    local tmp; tmp=$(mktemp -d "$data/.new.XXXXXX")
-    trap 'rm -rf "$tmp"' RETURN
-    cp -- "$src" "$tmp/wallpaper.$ext"
-    ffmpeg -v error -y -ss 1 -i "$src" -frames:v 1 "$tmp/lock.png"
-    if ! has_gpu; then
-        echo "No GPU found: making a 15 fps copy that is cheaper to draw (the original is kept)..."
-        ffmpeg -v error -y -i "$src" -an -vf "fps=15,scale=-2:1080" -c:v libx264 -preset fast -tune fastdecode -crf 21 -pix_fmt yuv420p "$tmp/wallpaper-lite.mp4"
-    fi
+    src=$(realpath -- "$src")
+    prepare "$src"
+    mkdir -p "$(dirname "$config")"
+    [[ -f $config ]] && sed -i '/^[[:space:]]*path[[:space:]]*=/d' "$config"
+    echo "path = $src" >>"$config"
+    echo "Wallpaper set in $config"
     stop
-    rm -f "$data"/wallpaper.{mp4,webm,mkv,mov} "$data/wallpaper-lite.mp4"
-    mv "$tmp"/* "$data/"
-    echo "Wallpaper installed in $data"
     if [[ -n ${WAYLAND_DISPLAY:-} ]]; then start; fi
 }
 
 case ${1:-} in
     start) start ;;
     stop) stop ;;
+    restart) stop; start ;;
     toggle) if running; then stop; else start; fi ;;
-    status) if running; then echo "running: $(video)"; else echo "stopped"; fi ;;
+    status) if running; then echo "running: $(source_file)"; else echo "stopped"; fi ;;
     set) set_file "${2:-}" ;;
-    *) echo "Usage: porsche-wallpaper {start|stop|toggle|status|set FILE}" >&2; exit 2 ;;
+    *) echo "Usage: porsche-wallpaper {start|stop|restart|toggle|status|set FILE}" >&2; exit 2 ;;
 esac

@@ -22,6 +22,8 @@ ShellRoot {
     Launcher {}
     ControlCenter {}
     NotificationCenter {}
+    CalendarPopup {}
+    Keybinds {}
     NotificationPopups {}
     Osd {}
 

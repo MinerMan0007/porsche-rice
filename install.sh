@@ -34,8 +34,8 @@ run()  { if ((dry)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
 [[ ${ID:-} == arch || " ${ID_LIKE:-} " == *" arch "* ]] || { warn "This installer supports Arch Linux only (found: ${ID:-unknown})."; exit 1; }
 
 # What this rice owns: source in the repository -> destination.
-sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell config/hypr/hyprland.lua)
-targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$conf/hypr/hyprland.lua")
+sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
+targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
 
 if ((uninstall)); then
     # The oldest backup holds the original files; later ones hold this rice.
@@ -48,6 +48,11 @@ if ((uninstall)); then
         if [[ -e $t ]]; then run mkdir -p "$data/removed/$stamp/$(dirname "$rel")"; run mv "$t" "$data/removed/$stamp/$rel"; fi
         if [[ -e $last/$rel ]]; then run mkdir -p "$(dirname "$t")"; run cp -a "$last/$rel" "$t"; fi
     done
+    if command -v kwriteconfig6 >/dev/null; then
+        run kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme --delete
+        run kwriteconfig6 --file dolphinrc --group Icons --key Theme --delete
+    fi
+    run rm -rf "${data%/*}/icons/Papirus-Porsche"
     if [[ -f $last/dunst-was-unmasked ]]; then run systemctl --user unmask dunst.service; fi
     # Set the used backups aside, so a later install starts a fresh set.
     run mv "$data/backups" "$data/backups-restored-$stamp"
@@ -96,6 +101,18 @@ if [[ ! -e $local_lua ]]; then
     fi
 fi
 
+# wallpaper.conf holds your choice of wallpaper, so it is also created only once.
+if [[ ! -e $conf/porsche-rice/wallpaper.conf ]]; then
+    info "Creating porsche-rice/wallpaper.conf"
+    run install -Dm644 "$root/config/porsche-rice/wallpaper.conf" "$conf/porsche-rice/wallpaper.conf"
+fi
+
+# Dark GTK 3 applications with the same icons, unless you already have settings.
+if [[ ! -e $conf/gtk-3.0/settings.ini ]]; then
+    info "Creating gtk-3.0/settings.ini"
+    run install -Dm644 "$root/config/gtk-3.0/settings.ini" "$conf/gtk-3.0/settings.ini"
+fi
+
 # The first backup marks the original state, even when there was nothing to save.
 if [[ ! -d $data/backups ]]; then run mkdir -p "$backup"; fi
 
@@ -123,6 +140,36 @@ if ! grep -qxF 'include porsche.conf' "$kitty" 2>/dev/null; then
     if [[ -f $kitty ]]; then run mkdir -p "$backup/.config/kitty"; run cp -a "$kitty" "$backup/.config/kitty/kitty.conf"; fi
     if ((!dry)); then printf 'include porsche.conf\n' >>"$kitty"; fi
 fi
+
+# Dolphin rewrites dolphinrc itself, so only the theme keys are set. They apply to
+# Dolphin alone; other KDE applications keep their own colours.
+if command -v kwriteconfig6 >/dev/null; then
+    run kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme PorscheRetrowave
+    run kwriteconfig6 --file dolphinrc --group Icons --key Theme Papirus-Porsche
+fi
+
+# Papirus-Porsche is Papirus-Dark with its own violet folders: links only, no copies.
+icons="${data%/*}/icons/Papirus-Porsche"
+violet_folders() {
+    local size dir icon target dirs=()
+    rm -rf "$icons"
+    for size in 16 22 24 32 48 64 96; do
+        dir="/usr/share/icons/Papirus-Dark/${size}x${size}/places"
+        [[ -d $dir ]] || continue
+        dirs+=("${size}x${size}/places")
+        mkdir -p "$icons/${size}x${size}/places"
+        for icon in "$dir"/*.svg; do
+            target=$(readlink -f "$icon")
+            [[ $target == *-blue* && -e ${target/-blue/-violet} ]] || continue
+            ln -s "${target/-blue/-violet}" "$icons/${size}x${size}/places/${icon##*/}"
+        done
+    done
+    {
+        printf '[Icon Theme]\nName=Papirus-Porsche\nInherits=Papirus-Dark\nDirectories=%s\n' "$(IFS=,; echo "${dirs[*]}")"
+        for dir in "${dirs[@]}"; do printf '\n[%s]\nContext=Places\nSize=%s\nType=Fixed\n' "$dir" "${dir%%x*}"; done
+    } >"$icons/index.theme"
+}
+if [[ -d /usr/share/icons/Papirus-Dark ]]; then run violet_folders; fi
 
 # --- Services -----------------------------------------------------------------
 enable_system() {
