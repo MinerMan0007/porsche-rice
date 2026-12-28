@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Animated wallpaper control: start | stop | restart | toggle | status | set FILE
-# The wallpaper path lives in ~/.config/porsche-rice/wallpaper.conf.
+# Animated wallpaper control: start | stop | restart | refresh | toggle | status | set FILE
+# The wallpaper paths live in ~/.config/porsche-rice/wallpaper.conf, one per theme.
 set -euo pipefail
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}/porsche-rice"
 config="${XDG_CONFIG_HOME:-$HOME/.config}/porsche-rice/wallpaper.conf"
 pidfile="${XDG_RUNTIME_DIR:?}/porsche-wallpaper.pid"
+
+# The default theme uses `path` and $data; others use `path.<id>` and their own folder.
+colors="$data/theme/current.json"
+theme=$(cat "$data/theme/id" 2>/dev/null || true)
+key="path"
+if [[ $theme =~ ^[a-z0-9-]+$ && $theme != porsche ]]; then key="path.$theme"; data="$data/themes/$theme"; fi
 
 say() { echo "$*"; if [[ ! -t 1 ]] && command -v notify-send >/dev/null; then notify-send -a Wallpaper "Wallpaper" "$*" || true; fi; }
 has_gpu() { compgen -G '/dev/dri/renderD*' >/dev/null; }
@@ -19,15 +25,27 @@ running() {
 
 is_image() { case ${1,,} in *.png|*.jpg|*.jpeg|*.webp|*.bmp|*.avif|*.jxl) ;; *) return 1 ;; esac; }
 
-# The path from wallpaper.conf, or the installed Porsche video if that is unusable.
+# The path from wallpaper.conf, else the theme's own video, else a still gradient.
 source_file() {
     local f=""
-    [[ -f $config ]] && f=$(sed -n 's/^[[:space:]]*path[[:space:]]*=[[:space:]]*//p' "$config" | tail -1 | sed 's/[[:space:]]*$//')
+    [[ -f $config ]] && f=$(sed -n "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*//p" "$config" | tail -1 | sed 's/[[:space:]]*$//')
     f=${f/#\~\//$HOME/}
     if [[ -f $f ]]; then echo "$f"; return; fi
     [[ -z $f ]] || echo "Not found: $f (see $config)" >&2
     for f in "$data"/wallpaper.{mp4,webm,mkv,mov}; do [[ -f $f ]] && { echo "$f"; return; }; done
-    return 1
+    fallback
+}
+
+# A gradient in the theme's colours, for when its video has not been downloaded.
+fallback() {
+    local f="$data/fallback.png" c0 c1
+    if [[ ! -s $f ]]; then
+        c0=$(sed -n 's/^ *"background": "#\(.*\)".*/\1/p' "$colors" 2>/dev/null || true)
+        c1=$(sed -n 's/^ *"tertiary": "#\(.*\)".*/\1/p' "$colors" 2>/dev/null || true)
+        mkdir -p "$data"
+        ffmpeg -v error -y -f lavfi -i "gradients=s=1920x1080:c0=0x${c0:-09090D}:c1=0x${c1:-9B5CFF}:x0=960:y0=0:x1=960:y1=1800:d=1" -frames:v 1 -update 1 "$f" >&2 || return 1
+    fi
+    echo "$f"
 }
 
 # Makes the lock screen still, and a lighter copy when there is no GPU.
@@ -68,11 +86,18 @@ start() {
     # Without a GPU, two render threads cost far less CPU than one per core.
     has_gpu || export LP_NUM_THREADS=2
     # --auto-pause stops decoding while the wallpaper is hidden by windows.
-    setsid mpvpaper --auto-pause -o "no-audio loop-file=inf image-display-duration=inf hwdec=auto-safe profile=fast panscan=1.0 no-config" ALL "$file" >/dev/null 2>&1 &
+    setsid mpvpaper --auto-pause -o "no-audio loop-file=inf image-display-duration=inf hwdec=auto-safe profile=fast panscan=1.0 no-config" ALL "$file" >/dev/null 2>&1 9>&- &
     echo $! >"$pidfile"
 }
 
 stop() { if running; then kill "$(<"$pidfile")"; fi; rm -f "$pidfile"; }
+
+# After a theme change: the old wallpaper keeps playing until the new one is ready.
+refresh() {
+    local file; file=$(source_file) || { say "No wallpaper for this theme"; return 1; }
+    prepare "$file" || return 1
+    if running; then stop; start; fi
+}
 
 set_file() {
     local src=${1:-}
@@ -80,19 +105,23 @@ set_file() {
     src=$(realpath -- "$src")
     prepare "$src"
     mkdir -p "$(dirname "$config")"
-    [[ -f $config ]] && sed -i '/^[[:space:]]*path[[:space:]]*=/d' "$config"
-    echo "path = $src" >>"$config"
+    [[ -f $config ]] && sed -i "/^[[:space:]]*${key}[[:space:]]*=/d" "$config"
+    echo "$key = $src" >>"$config"
     echo "Wallpaper set in $config"
     stop
     if [[ -n ${WAYLAND_DISPLAY:-} ]]; then start; fi
 }
 
+# One change at a time, so two wallpapers never run together.
+if [[ ${1:-} != status ]]; then exec 9>"$pidfile.lock"; flock 9; fi
+
 case ${1:-} in
     start) start ;;
     stop) stop ;;
     restart) stop; start ;;
+    refresh) refresh ;;
     toggle) if running; then stop; else start; fi ;;
     status) if running; then echo "running: $(source_file)"; else echo "stopped"; fi ;;
     set) set_file "${2:-}" ;;
-    *) echo "Usage: porsche-wallpaper {start|stop|restart|toggle|status|set FILE}" >&2; exit 2 ;;
+    *) echo "Usage: porsche-wallpaper {start|stop|restart|refresh|toggle|status|set FILE}" >&2; exit 2 ;;
 esac

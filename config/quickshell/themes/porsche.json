@@ -1,0 +1,22 @@
+{
+  "name": "Porsche RetroWave",
+  "order": 1,
+  "source": "https://moewalls.com/vehicle/porsche-911-carrera-rsr-1973-retrowave-live-wallpaper/",
+  "dolphin": "PorscheRetrowave",
+  "colors": {
+    "background": "#09090D",
+    "surface": "#14141B",
+    "surfaceAlt": "#1D1B27",
+    "hover": "#2B2839",
+    "primary": "#FF3CAC",
+    "secondary": "#FF3158",
+    "tertiary": "#9B5CFF",
+    "text": "#F2F0F7",
+    "muted": "#858292"
+  },
+  "style": { "radiusLarge": 24, "radius": 16, "radiusSmall": 10 },
+  "terminal": [
+    "#1D1B27", "#FF3158", "#5CE6B8", "#FFB454", "#6C7BFF", "#FF3CAC", "#9B5CFF", "#D6D2E0",
+    "#858292", "#FF6B85", "#8AF0D0", "#FFCB85", "#97A2FF", "#FF7AC6", "#BB91FF", "#F2F0F7"
+  ]
+}

@@ -24,11 +24,18 @@ The installer replaces `hypr/hyprland.lua`, `hypr/hyprlock.conf`, `quickshell/` 
 | What | Where |
 |---|---|
 | Monitors, keyboard layout, any Hyprland override | `~/.config/hypr/local.lua` (never overwritten) |
-| Terminal, workspaces, widgets, night light, weather | `~/.config/quickshell/Config.qml` |
+| Terminal, workspaces, widgets, night light | `~/.config/quickshell/Config.qml` |
 | Wallpaper (video or image) | `~/.config/porsche-rice/wallpaper.conf` (never overwritten) |
-| Colours, fonts, radii, animation speed | `~/.config/quickshell/styles/Theme.qml` |
+| Theme | Control center (`Super`+`A`), or `porsche-theme set <id>` |
+| Colours and radii | `~/.config/quickshell/themes/<id>.json`, then `porsche-theme apply` |
+| Fonts, animation speed | `~/.config/quickshell/styles/Theme.qml` |
+| Weather city | Click the weather in the bar |
 
-Weather is off until you set coordinates in `Config.qml`. It then asks open-meteo.com for the forecast every 30 minutes.
+Weather comes from open-meteo.com, at most once every 30 minutes per city. To turn it off, empty `weatherCities` in `Config.qml` and delete `~/.local/share/porsche-rice/weather.json`.
+
+### Themes
+
+A theme sets the shell, wallpaper, lock screen, window borders, kitty and Dolphin (from its next start). To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
 
 ## Performance profiles
 
@@ -50,7 +57,8 @@ config/quickshell/
   components/           bar, widgets, panels and their building blocks
   services/             audio, battery, network, notifications, system values
   styles/               Theme.qml and Icons.qml
-bin/                    porsche-wallpaper and porsche-shell
+  themes/               one file per theme
+bin/                    porsche-wallpaper, porsche-shell and porsche-theme
 packages.txt            repository packages; packages-aur.txt: mpvpaper only
 ```
 

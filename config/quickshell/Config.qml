@@ -22,11 +22,12 @@ Singleton {
     readonly property int nightTemperature: 4200   // Kelvin
 
     // --- Weather ----------------------------------------------------------
-    // Off until coordinates are set, so nothing is sent anywhere by default.
-    // Example for Tallinn: 59.437, 24.754. Data comes from open-meteo.com.
-    readonly property string weatherName: ""
-    readonly property real weatherLatitude: NaN
-    readonly property real weatherLongitude: NaN
+    // The cities offered at first; add or remove others in the weather popup.
+    // Data comes from open-meteo.com. An empty list turns weather off.
+    readonly property var weatherCities: [
+        { name: "Tallinn", country: "Estonia", latitude: 59.437, longitude: 24.754 },
+        { name: "Tartu", country: "Estonia", latitude: 58.378, longitude: 26.729 }
+    ]
 
     Process {
         running: root.profile === "auto"

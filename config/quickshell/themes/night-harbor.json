@@ -1,0 +1,21 @@
+{
+  "name": "Night Harbor",
+  "order": 2,
+  "source": "https://motionbgs.com/night-harbor-cyberpunk-2077",
+  "colors": {
+    "background": "#070B14",
+    "surface": "#101724",
+    "surfaceAlt": "#172135",
+    "hover": "#23314D",
+    "primary": "#22D3F5",
+    "secondary": "#FF4D9E",
+    "tertiary": "#9A6BFF",
+    "text": "#EAF3FA",
+    "muted": "#7F8FA8"
+  },
+  "style": { "radiusLarge": 20, "radius": 13, "radiusSmall": 8 },
+  "terminal": [
+    "#172135", "#FF4D7E", "#3DE8B5", "#FFC46B", "#4C8DFF", "#FF4D9E", "#22D3F5", "#C9D6E4",
+    "#7F8FA8", "#FF7F9F", "#7DF2D0", "#FFD798", "#82B0FF", "#FF86BD", "#7BE6FA", "#EAF3FA"
+  ]
+}

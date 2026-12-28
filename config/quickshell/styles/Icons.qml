@@ -51,5 +51,8 @@ Singleton {
     readonly property string rain: "\u{F0597}"
     readonly property string snow: "\u{F0598}"
     readonly property string fog: "\u{F0591}"
+    readonly property string wind: "\u{F059D}"
+    readonly property string water: "\u{F058C}"
+    readonly property string pin: "\u{F034E}"
     readonly property string storm: "\u{F0593}"
 }

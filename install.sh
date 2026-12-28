@@ -34,8 +34,8 @@ run()  { if ((dry)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
 [[ ${ID:-} == arch || " ${ID_LIKE:-} " == *" arch "* ]] || { warn "This installer supports Arch Linux only (found: ${ID:-unknown})."; exit 1; }
 
 # What this rice owns: source in the repository -> destination.
-sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
-targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
+sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell bin/porsche-theme config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
+targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$bin/porsche-theme" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
 
 if ((uninstall)); then
     # The oldest backup holds the original files; later ones hold this rice.
@@ -147,6 +147,9 @@ if command -v kwriteconfig6 >/dev/null; then
     run kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme PorscheRetrowave
     run kwriteconfig6 --file dolphinrc --group Icons --key Theme Papirus-Porsche
 fi
+
+# Colours of the chosen theme, for the programs that Quickshell does not draw.
+run "$bin/porsche-theme" apply || warn "Could not apply the theme; the default colours are used."
 
 # Papirus-Porsche is Papirus-Dark with its own violet folders: links only, no copies.
 icons="${data%/*}/icons/Papirus-Porsche"

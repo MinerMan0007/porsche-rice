@@ -86,8 +86,30 @@ PanelWindow {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("calendar") }
     }
 
+    // --- Weather, next to the date; only icon and temperature when space is short ---
+    Card {
+        id: weather
+        readonly property bool roomy: right.x - center.x - center.width > weatherRow.fullWidth + 44
+        visible: Weather.ready
+        anchors { left: center.right; leftMargin: 8 }
+        height: parent.height
+        radius: height / 2
+        width: weatherRow.width + 28
+        Row {
+            id: weatherRow
+            readonly property real fullWidth: glyph.width + degrees.width + summary.implicitWidth + 2 * spacing
+            anchors.centerIn: parent
+            spacing: 8
+            Glyph { id: glyph; text: Weather.icon; font.pixelSize: 17; color: Theme.pink; anchors.verticalCenter: parent.verticalCenter }
+            Label { id: degrees; text: Math.round(Weather.temperature) + "°"; font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+            Label { id: summary; visible: weather.roomy; text: (Weather.city?.name ?? "") + " · " + Weather.description; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
+        }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("weather") }
+    }
+
     // --- Right: system state and panel buttons ---
     Card {
+        id: right
         anchors.right: parent.right
         height: parent.height
         radius: height / 2

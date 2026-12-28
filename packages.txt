@@ -2,5 +2,5 @@
 hyprland quickshell hyprlock hyprsunset xdg-desktop-portal-hyprland polkit-kde-agent
 pipewire pipewire-pulse wireplumber networkmanager bluez bluez-utils upower
 kitty fastfetch dolphin
-mpv ffmpeg brightnessctl playerctl libnotify grim slurp wl-clipboard
+mpv ffmpeg python brightnessctl playerctl libnotify grim slurp wl-clipboard
 inter-font ttf-jetbrains-mono-nerd papirus-icon-theme

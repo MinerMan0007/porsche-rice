@@ -44,5 +44,8 @@ hl.config({
     },
 })
 
+-- Colours of the chosen theme (written by porsche-theme); the ones above are the default.
+pcall(dofile, (os.getenv("XDG_DATA_HOME") or os.getenv("HOME") .. "/.local/share") .. "/porsche-rice/theme/hypr.lua")
+
 -- Dynamic gaps: a lone tiled window gets tighter gaps.
 hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 8, gaps_in = 0 })

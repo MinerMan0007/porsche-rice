@@ -16,7 +16,7 @@ Popout {
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var connectedDevice: Bluetooth.devices.values.find(d => d.connected) ?? null
 
-    onOpened: { confirming = ""; Brightness.refresh(); }
+    onOpened: { Themes.refresh(); confirming = ""; Brightness.refresh(); }
     Timer { id: reset; interval: 3000; onTriggered: root.confirming = "" }
 
     function power(action: string, command: list<string>, confirm: bool): void {
@@ -93,6 +93,46 @@ Popout {
             Glyph { id: bat; x: 16; anchors.verticalCenter: parent.verticalCenter; text: Battery.icon; font.pixelSize: 20; color: Theme.purple }
             Label { anchors { left: bat.right; leftMargin: 12; verticalCenter: parent.verticalCenter } text: Battery.status }
             Label { mono: true; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: Math.round(Battery.level * 100) + "%"; font.weight: Font.Bold }
+        }
+
+        // --- Themes: one tile per file in themes/ ---
+        Grid {
+            id: themes
+            visible: Themes.list.length > 1
+            width: parent.width
+            columns: 2
+            spacing: 10
+            Repeater {
+                model: Themes.list
+                Rectangle {
+                    id: tile
+                    required property var modelData
+                    readonly property bool active: Theme.current === modelData.id
+                    width: (themes.width - themes.spacing) / 2; height: 50
+                    radius: Theme.radius
+                    color: tileArea.containsMouse ? Theme.cardHover : Theme.card
+                    border.width: active ? 2 : 1
+                    border.color: active ? Theme.pink : Theme.hairline
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    Rectangle {
+                        id: swatch
+                        x: 14; width: 22; height: 22; radius: 11
+                        anchors.verticalCenter: parent.verticalCenter
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: tile.modelData.colors.secondary }
+                            GradientStop { position: 0.5; color: tile.modelData.colors.primary }
+                            GradientStop { position: 1; color: tile.modelData.colors.tertiary }
+                        }
+                    }
+                    Label {
+                        anchors { left: swatch.right; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: tile.modelData.name
+                        font.pixelSize: 12; font.weight: Font.DemiBold
+                        color: tile.active ? Theme.text : Theme.muted
+                    }
+                    MouseArea { id: tileArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Themes.apply(tile.modelData.id) }
+                }
+            }
         }
 
         Rectangle { width: parent.width; height: 1; color: Theme.hairline }

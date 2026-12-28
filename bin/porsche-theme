@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Desktop themes: list | current | set ID | apply
+
+A theme is one file: ~/.config/quickshell/themes/<id>.json. `set` writes the
+chosen colours for Quickshell, hyprlock, kitty, Hyprland and Dolphin to
+~/.local/share/porsche-rice/theme/, which they all read at start, so the choice
+survives a reboot. `apply` rewrites those files for the current theme.
+"""
+import json, os, re, subprocess, sys
+from pathlib import Path
+
+home = Path.home()
+config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+share = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+themes = config / "quickshell/themes"
+data = share / "porsche-rice"
+out = data / "theme"
+DEFAULT = "porsche"
+KEYS = "background surface surfaceAlt hover primary secondary tertiary text muted".split()
+
+
+def load(name):
+    if not re.fullmatch(r"[a-z0-9-]+", name) or not (themes / f"{name}.json").is_file():
+        sys.exit(f"Unknown theme: {name}")
+    try:
+        theme = json.loads((themes / f"{name}.json").read_text())
+        colors = [theme["colors"][k] for k in KEYS] + theme["terminal"]
+        theme["name"]
+    except (ValueError, KeyError, TypeError) as e:
+        sys.exit(f"{name}.json: invalid or missing {e}")
+    if len(theme["terminal"]) != 16 or not all(re.fullmatch(r"#[0-9A-Fa-f]{6}", str(c)) for c in colors):
+        sys.exit(f"{name}.json: needs #RRGGBB colours, 16 of them under terminal")
+    return {"id": name, **theme}
+
+
+def current():
+    try:
+        return (out / "id").read_text().strip() or DEFAULT
+    except OSError:
+        return DEFAULT
+
+
+def write(path, text):
+    """Replace the file in one step, so nothing reads half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}")
+    tmp.write_text(text)
+    tmp.replace(path)
+
+
+def rgb(color):
+    return [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def dolphin(theme):
+    """Colour scheme name; other themes recolour the Porsche scheme."""
+    if theme.get("dolphin"):
+        return theme["dolphin"]
+    base = share / "color-schemes/PorscheRetrowave.colors"
+    if not base.is_file():
+        return None
+    def palette(t):
+        c = [rgb(t["colors"][k]) for k in KEYS]
+        return c + [[(a + b) // 2 for a, b in zip(c[0], c[1])]]   # alternate rows
+    swap = {",".join(map(str, a)): ",".join(map(str, b)) for a, b in zip(palette(load(DEFAULT)), palette(theme))}
+    text = re.sub(r"(?<==)\d+,\d+,\d+$", lambda m: swap.get(m[0], m[0]), base.read_text(), flags=re.M)
+    scheme = "PorscheRice-" + theme["id"]
+    text = re.sub(r"^ColorScheme=.*", f"ColorScheme={scheme}", text, flags=re.M)
+    text = re.sub(r"^Name=.*", f"Name={theme['name']}", text, flags=re.M)
+    write(share / f"color-schemes/{scheme}.colors", text)
+    return scheme
+
+
+def run(*command):
+    try:
+        subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        pass   # not installed or not running
+
+
+def apply(theme):
+    c, term = theme["colors"], theme["terminal"]
+    folder = data if theme["id"] == DEFAULT else data / "themes" / theme["id"]
+
+    write(out / "hyprlock.conf", f"$wall = {folder}/lock.png\n" + "".join(
+        f"${name} = {', '.join(map(str, rgb(c[key])))}\n" for name, key in
+        (("bg", "background"), ("field", "surface"), ("fg", "text"), ("dim", "muted"),
+         ("accent", "primary"), ("second", "secondary"), ("third", "tertiary"))))
+
+    write(out / "kitty.conf", "\n".join(
+        [f"{key} {c[color]}" for key, color in (
+            ("background", "background"), ("foreground", "text"), ("cursor", "primary"),
+            ("cursor_text_color", "background"), ("selection_background", "tertiary"),
+            ("selection_foreground", "background"), ("url_color", "primary"),
+            ("active_tab_background", "secondary"), ("active_tab_foreground", "background"),
+            ("inactive_tab_background", "surfaceAlt"), ("inactive_tab_foreground", "muted"))]
+        + [f"color{i} {color}" for i, color in enumerate(term)]) + "\n")
+
+    h = {k: v[1:].lower() for k, v in c.items()}
+    write(out / "hypr.lua", f'''hl.config({{
+    general = {{ col = {{
+        active_border   = {{ colors = {{ "rgba({h["secondary"]}ee)", "rgba({h["primary"]}ee)", "rgba({h["tertiary"]}ee)" }}, angle = 45 }},
+        inactive_border = "rgba({h["surfaceAlt"]}cc)",
+    }} }},
+    decoration = {{ shadow = {{ color = "rgba({h["secondary"]}33)" }} }},
+    misc = {{ background_color = "rgba({h["background"]}ff)" }},
+}})
+''')
+    write(out / "id", theme["id"] + "\n")
+    write(out / "current.json", json.dumps(theme, indent=1) + "\n")   # Quickshell watches this
+
+    scheme = dolphin(theme)
+    if scheme:
+        run("kwriteconfig6", "--file", "dolphinrc", "--group", "UiSettings", "--key", "ColorScheme", scheme)
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        run("hyprctl", "eval", f'dofile("{out}/hypr.lua")')
+    run("pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty")   # kitty reloads its colours
+
+
+args = sys.argv[1:]
+if args == ["list"]:
+    found = []
+    for f in themes.glob("*.json"):
+        try:
+            found.append(load(f.stem))
+        except SystemExit as e:   # one bad file must not hide the others
+            print(e, file=sys.stderr)
+    print(json.dumps(sorted(found, key=lambda t: (t.get("order", 99), t["name"]))))
+elif args == ["current"]:
+    print(current())
+elif args == ["apply"]:
+    name = current()
+    apply(load(name if (themes / f"{name}.json").is_file() else DEFAULT))
+elif len(args) == 2 and args[0] == "set":
+    apply(load(args[1]))
+    sys.exit(subprocess.run([Path(__file__).resolve().with_name("porsche-wallpaper"), "refresh"]).returncode)
+else:
+    sys.exit("Usage: porsche-theme {list|current|set ID|apply}")

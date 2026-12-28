@@ -29,7 +29,7 @@ Item {
         radius: width / 2
         color: Theme.alpha(Theme.background, Config.lite ? 0.92 : 0.80)
         border.width: Math.max(2, root.size * 0.014)
-        border.color: "#3A3748"
+        border.color: Qt.lighter(Theme.cardHover, 1.3)
     }
     Rectangle {
         anchors.fill: parent
@@ -137,7 +137,7 @@ Item {
         width: root.size * 0.11; height: width; radius: width / 2
         color: Theme.surfaceAlt
         border.width: 1
-        border.color: "#4A465C"
+        border.color: Qt.lighter(Theme.cardHover, 1.65)
     }
 
     // Reading

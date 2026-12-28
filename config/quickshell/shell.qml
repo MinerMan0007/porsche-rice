@@ -23,6 +23,7 @@ ShellRoot {
     ControlCenter {}
     NotificationCenter {}
     CalendarPopup {}
+    WeatherPopup {}
     Keybinds {}
     NotificationPopups {}
     Osd {}
