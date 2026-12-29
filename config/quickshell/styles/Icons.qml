@@ -54,5 +54,10 @@ Singleton {
     readonly property string wind: "\u{F059D}"
     readonly property string water: "\u{F058C}"
     readonly property string pin: "\u{F034E}"
+    readonly property string camera: "\u{F0100}"
+    readonly property string monitor: "\u{F0379}"
+    readonly property string area: "\u{F019E}"
+    readonly property string window: "\u{F05AF}"
+    readonly property string copy: "\u{F018F}"
     readonly property string storm: "\u{F0593}"
 }

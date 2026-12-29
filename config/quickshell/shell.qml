@@ -24,6 +24,7 @@ ShellRoot {
     NotificationCenter {}
     CalendarPopup {}
     WeatherPopup {}
+    ScreenshotPopup {}
     Keybinds {}
     NotificationPopups {}
     Osd {}

@@ -89,7 +89,7 @@ PanelWindow {
     // --- Weather, next to the date; only icon and temperature when space is short ---
     Card {
         id: weather
-        readonly property bool roomy: right.x - center.x - center.width > weatherRow.fullWidth + 44
+        readonly property bool roomy: shot.x - center.x - center.width > weatherRow.fullWidth + 44
         visible: Weather.ready
         anchors { left: center.right; leftMargin: 8 }
         height: parent.height
@@ -105,6 +105,15 @@ PanelWindow {
             Label { id: summary; visible: weather.roomy; text: (Weather.city?.name ?? "") + " · " + Weather.description; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("weather") }
+    }
+
+    // --- Screenshot ---
+    Card {
+        id: shot
+        anchors { right: right.left; rightMargin: 8 }
+        width: height; height: parent.height
+        radius: height / 2
+        IconButton { anchors.centerIn: parent; size: 32; iconSize: 17; icon: Icons.camera; onClicked: Ui.toggle("screenshot") }
     }
 
     // --- Right: system state and panel buttons ---

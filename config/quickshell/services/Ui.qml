@@ -6,7 +6,7 @@ import Quickshell.Hyprland
 
 Singleton {
     id: root
-    property string panel: ""   // "", "launcher", "control", "notifications", "calendar", "weather", "keybinds"
+    property string panel: ""   // "", "launcher", "control", "notifications", "calendar", "weather", "screenshot", "keybinds"
     property ShellScreen screen: Quickshell.screens[0] ?? null
 
     function toggle(name: string): void {

@@ -81,6 +81,7 @@ Card {
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: Icons.previous; enabled: root.player?.canGoPrevious ?? false; onClicked: root.player.previous() }
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: root.player?.isPlaying ? Icons.pause : Icons.play; active: root.player !== null; enabled: root.player?.canTogglePlaying ?? false; onClicked: root.player.togglePlaying() }
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: Icons.next; enabled: root.player?.canGoNext ?? false; onClicked: root.player.next() }
+            Visualizer { anchors.verticalCenter: parent.verticalCenter; playing: root.player?.isPlaying ?? false }
         }
         Item {
             width: parent.width
