@@ -35,7 +35,7 @@ Weather comes from open-meteo.com, at most once every 30 minutes per city. To tu
 
 ### Themes
 
-A theme sets the shell, wallpaper, lock screen, window borders, kitty and Dolphin (from its next start). To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
+A theme sets the shell, wallpaper, lock screen, window borders, kitty, Spotify and Dolphin (from its next start). Spotify needs `spotify-launcher` and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`. To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
 
 ## Performance profiles
 
@@ -58,7 +58,7 @@ config/quickshell/
   services/             audio, battery, network, notifications, system values
   styles/               Theme.qml and Icons.qml
   themes/               one file per theme
-bin/                    porsche-wallpaper, porsche-shell and porsche-theme
+bin/                    porsche-wallpaper, porsche-shell, porsche-theme and porsche-spotify
 packages.txt            repository packages; packages-aur.txt: mpvpaper only
 ```
 

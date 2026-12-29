@@ -2,7 +2,7 @@
 """Desktop themes: list | current | set ID | apply
 
 A theme is one file: ~/.config/quickshell/themes/<id>.json. `set` writes the
-chosen colours for Quickshell, hyprlock, kitty, Hyprland and Dolphin to
+chosen colours for Quickshell, hyprlock, kitty, Hyprland, Dolphin and Spotify to
 ~/.local/share/porsche-rice/theme/, which they all read at start, so the choice
 survives a reboot. `apply` rewrites those files for the current theme.
 """
@@ -71,6 +71,45 @@ def dolphin(theme):
     return scheme
 
 
+def spotify(theme):
+    """Spotify's own colour variables; bin/porsche-spotify adds this to Spotify."""
+    c, radius = theme["colors"], theme.get("style", {}).get("radius", 16)
+    return f"""html.encore-dark-theme, html.encore-dark-theme .encore-base-set {{
+  --background-base: {c["surface"]};
+  --background-highlight: {c["surfaceAlt"]};
+  --background-press: {c["background"]};
+  --background-elevated-base: {c["surfaceAlt"]};
+  --background-elevated-highlight: {c["hover"]};
+  --background-elevated-press: {c["surface"]};
+  --text-base: {c["text"]};
+  --text-subdued: color-mix(in srgb, {c["muted"]} 75%, {c["text"]});
+  --text-bright-accent: {c["primary"]};
+  --text-positive: {c["primary"]};
+  --essential-base: {c["text"]};
+  --essential-subdued: {c["muted"]};
+  --essential-bright-accent: {c["primary"]};
+  --essential-positive: {c["primary"]};
+  --decorative-base: {c["text"]};
+  --decorative-subdued: {c["hover"]};
+}}
+html.encore-dark-theme .encore-bright-accent-set {{
+  --background-base: {c["primary"]};
+  --background-highlight: color-mix(in srgb, {c["primary"]} 85%, white);
+  --background-press: color-mix(in srgb, {c["primary"]} 85%, black);
+  --text-base: {c["background"]};
+  --essential-base: {c["background"]};
+}}
+/* The frame around the panels: black by default, here a faint glow from the top. */
+[data-testid="root"] > div {{
+  background: radial-gradient(120% 60% at 50% 0, color-mix(in srgb, {c["tertiary"]} 16%, {c["background"]}), {c["background"]});
+}}
+#global-nav-bar, div:has(> [data-testid="now-playing-bar"]) {{ background: transparent; }}
+#main-view, div:has(> #main-view) > * {{ border-radius: {radius}px; }}
+#Desktop_PanelContainer_Id {{ clip-path: inset(0 round {radius}px); }}
+[data-testid="progress-bar"] {{ --fg-color: {c["primary"]} !important; }}
+"""
+
+
 def run(*command):
     try:
         subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
@@ -106,6 +145,11 @@ def apply(theme):
     misc = {{ background_color = "rgba({h["background"]}ff)" }},
 }})
 ''')
+    write(out / "spotify.css", spotify(theme))
+    patched = share / "spotify-launcher/install/usr/share/spotify/Apps/xpui"
+    if (patched / "rice.js").is_file():
+        write(patched / "rice.css", spotify(theme))   # an open Spotify picks this up
+
     write(out / "id", theme["id"] + "\n")
     write(out / "current.json", json.dumps(theme, indent=1) + "\n")   # Quickshell watches this
 

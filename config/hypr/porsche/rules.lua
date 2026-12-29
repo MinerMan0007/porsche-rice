@@ -14,6 +14,8 @@ hl.window_rule({
     float = true, center = true,
 })
 hl.window_rule({ name = "picture-in-picture", match = { title = "^(Picture-in-Picture)$" }, float = true, pin = true, size = "480 270", move = "monitor_w-500 monitor_h-290" })
+-- Slightly see-through, like the terminal; blurred when there is a GPU
+hl.window_rule({ name = "spotify", match = { class = "^([Ss]potify)$" }, opacity = require("porsche.profile").gpu and "0.93" or "0.97" })
 -- Do not lock the screen during fullscreen video or games
 hl.window_rule({ name = "idle-inhibit", match = { class = ".*" }, idle_inhibit = "fullscreen" })
 

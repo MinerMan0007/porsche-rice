@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Spotify in the colours of the desktop theme: [URI] | setup | restore
+
+Without a command it starts Spotify. spotify-launcher replaces Spotify's files when
+it updates, so the stylesheet is added again here whenever it is missing. Only a
+<link> and a <script> are added; Spotify's own code stays as it is.
+  setup    make the application menu start Spotify through this script
+  restore  put Spotify and the menu entry back as they were
+"""
+import os, shutil, subprocess, sys, zipfile
+from pathlib import Path
+
+share = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+apps = share / "spotify-launcher/install/usr/share/spotify/Apps"
+css = share / "porsche-rice/theme/spotify.css"   # written by porsche-theme
+spa, kept, ui = apps / "xpui.spa", apps / "xpui.spa.original", apps / "xpui"
+entry = share / "applications/spotify-launcher.desktop"
+system_entry = Path("/usr/share/applications/spotify-launcher.desktop")
+
+# Picks up a theme change while Spotify is open.
+SCRIPT = """(() => {
+  const style = document.head.appendChild(document.createElement("style"));
+  const load = async () => {
+    if (document.hidden) return;
+    try {
+      const r = await fetch("/rice.css?" + Date.now(), { cache: "no-store" });
+      const text = await r.text();
+      if (r.ok && text !== style.textContent) style.textContent = text;
+    } catch {}
+  };
+  load();
+  setInterval(load, 3000);
+})();
+"""
+
+
+def running():
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "spotify"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def patch():
+    """Unpack the interface next to the original archive and add the stylesheet."""
+    if not spa.is_file() or not css.is_file():
+        return   # already done, or nothing to do
+    new = apps / "xpui.new"
+    shutil.rmtree(new, ignore_errors=True)
+    with zipfile.ZipFile(spa) as z:
+        z.extractall(new)
+    index = new / "index.html"
+    html = index.read_text()
+    if "</head>" not in html:
+        raise ValueError("unexpected index.html")
+    index.write_text(html.replace("</head>", '<link href="/rice.css" rel="stylesheet"><script defer src="/rice.js"></script></head>', 1))
+    (new / "rice.js").write_text(SCRIPT)
+    shutil.copyfile(css, new / "rice.css")
+    shutil.rmtree(ui, ignore_errors=True)
+    new.rename(ui)
+    spa.rename(kept)
+
+
+def restore():
+    if kept.is_file():
+        kept.replace(spa)
+        shutil.rmtree(ui, ignore_errors=True)
+    if entry.is_file() and "porsche-spotify" in entry.read_text():
+        entry.unlink()
+
+
+args = sys.argv[1:]
+if args == ["setup"]:
+    if system_entry.is_file() and not entry.exists():
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.write_text(system_entry.read_text().replace("\nExec=spotify-launcher", f"\nExec={Path(__file__).resolve()}"))
+elif args == ["restore"]:
+    if running():
+        sys.exit("Close Spotify first.")
+    restore()
+else:
+    if not running():
+        try:
+            subprocess.run(["spotify-launcher", "--no-exec"])   # installs or updates
+            patch()
+        except (OSError, ValueError, zipfile.BadZipFile) as e:
+            print(f"Spotify starts without the theme: {e}", file=sys.stderr)
+    os.execvp("spotify-launcher", ["spotify-launcher", "--skip-update", *args])
