@@ -5,6 +5,8 @@ hl.window_rule({
     match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
+-- Terminals open closer to full size, so typing can start at once
+hl.window_rule({ name = "terminal-motion", match = { class = "^(kitty|kitty-float)$" }, animation = "popin 95%" })
 -- The floating terminal (SUPER + SHIFT + Return)
 hl.window_rule({ name = "floating-terminal", match = { class = "^(kitty-float)$" }, float = true, center = true, size = "1000 620" })
 -- Small utilities and dialogs

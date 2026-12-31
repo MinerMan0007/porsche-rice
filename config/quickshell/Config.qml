@@ -14,6 +14,13 @@ Singleton {
     property bool hasGpu: true
     readonly property bool lite: profile === "lite" || (profile === "auto" && !hasGpu)
 
+    // --- Motion -----------------------------------------------------------
+    // "auto" follows the desktop-wide setting (org.gnome.desktop.interface
+    // enable-animations), read at start. Force one with "full" or "reduced".
+    readonly property string motion: "auto"
+    property bool systemMotion: true
+    readonly property bool reducedMotion: motion === "reduced" || (motion === "auto" && !systemMotion)
+
     // --- Behaviour --------------------------------------------------------
     readonly property string terminal: "kitty"
     readonly property int workspaceCount: 8
@@ -29,6 +36,11 @@ Singleton {
         { name: "Tartu", country: "Estonia", latitude: 58.378, longitude: 26.729 }
     ]
 
+    Process {
+        running: root.motion === "auto"
+        command: ["sh", "-c", "gsettings get org.gnome.desktop.interface enable-animations 2>/dev/null"]
+        stdout: StdioCollector { onStreamFinished: root.systemMotion = text.trim() !== "false" }
+    }
     Process {
         running: root.profile === "auto"
         command: ["sh", "-c", "ls /dev/dri/renderD* >/dev/null 2>&1"]

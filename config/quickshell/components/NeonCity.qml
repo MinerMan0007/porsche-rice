@@ -116,7 +116,9 @@ Item {
         property int floors: 14
         property color tone: root.c.primary
         property real phase: 0
-        readonly property int lit: Math.round(Math.min(1, level) * floors)
+        // At the start the towers light up one after another, floor by floor.
+        readonly property real power: Math.max(0, Math.min(1, root.scene.intro * 2 - x / root.width * 1.4))
+        readonly property int lit: Math.round(Math.min(1, level) * floors * power)
         readonly property real rise: floors * 7 + 6
         width: 56
         y: root.water - rise

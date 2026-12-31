@@ -52,9 +52,13 @@ Singleton {
     readonly property int radiusSmall: store.style.radiusSmall ?? 10
     readonly property int gap: 12
 
-    readonly property int fast: 140
-    readonly property int normal: 260
-    readonly property int slow: 480
+    readonly property int fast: Config.reducedMotion ? 0 : 140
+    readonly property int normal: Config.reducedMotion ? 0 : 260
+    readonly property int slow: Config.reducedMotion ? 0 : 480
+
+    // How things arrive: a hologram settles in place, a racer comes in fast from the side.
+    readonly property bool holographic: current === "night-harbor"
+    readonly property int enter: holographic ? Easing.OutQuint : Easing.OutExpo
 
     function alpha(c: color, a: real): color {
         return Qt.rgba(c.r, c.g, c.b, a);

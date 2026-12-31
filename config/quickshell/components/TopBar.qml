@@ -72,6 +72,8 @@ PanelWindow {
     // --- Centre: date and time ---
     Card {
         id: center
+        lively: true
+        pressed: centerArea.pressed
         anchors.horizontalCenter: parent.horizontalCenter
         height: parent.height
         radius: height / 2
@@ -81,14 +83,16 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 10
             Label { text: Qt.formatDateTime(Time.now, "ddd d MMM"); color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
-            Label { text: Qt.formatDateTime(Time.now, "HH:mm"); font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+            LiveLabel { value: Qt.formatDateTime(Time.now, "HH:mm"); font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("calendar") }
+        MouseArea { id: centerArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("calendar") }
     }
 
     // --- Weather, next to the date; only icon and temperature when space is short ---
     Card {
         id: weather
+        lively: true
+        pressed: weatherArea.pressed
         readonly property bool roomy: shot.x - center.x - center.width > weatherRow.fullWidth + 44
         visible: Weather.ready
         anchors { left: center.right; leftMargin: 8 }
@@ -104,7 +108,7 @@ PanelWindow {
             Label { id: degrees; text: Math.round(Weather.temperature) + "°"; font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
             Label { id: summary; visible: weather.roomy; text: (Weather.city?.name ?? "") + " · " + Weather.description; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("weather") }
+        MouseArea { id: weatherArea; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggle("weather") }
     }
 
     // --- Screenshot ---
@@ -150,7 +154,8 @@ PanelWindow {
                     icon: Notifications.silent ? Icons.bellOff : Icons.bell
                     onClicked: Ui.toggle("notifications")
                     Rectangle {
-                        visible: Notifications.count > 0
+                        scale: Notifications.count > 0 ? 1 : 0
+                        Behavior on scale { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } }
                         anchors { right: parent.right; top: parent.top; rightMargin: 6; topMargin: 6 }
                         width: 7; height: 7; radius: 4
                         color: Theme.red

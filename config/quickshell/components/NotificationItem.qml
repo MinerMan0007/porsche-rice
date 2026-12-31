@@ -13,12 +13,16 @@ Rectangle {
     readonly property var n: notification
     readonly property string picture: n?.image || (n?.appIcon ? Quickshell.iconPath(n.appIcon, true) : "")
     readonly property alias hovered: hover.hovered
+    property real arrival: 1       // popups run it from 0 to 1, and back when they leave
 
     implicitHeight: Math.max(64, content.implicitHeight + 26)
     radius: Theme.radius
     color: popup ? Theme.panel : Theme.card
     border.width: 1
-    border.color: n?.urgency === NotificationUrgency.Critical ? Theme.red : Theme.hairline
+    border.color: n?.urgency === NotificationUrgency.Critical ? Theme.red : hover.hovered ? Theme.alpha(Theme.pink, 0.45) : Theme.hairline
+    Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+    opacity: arrival
+    transform: Translate { x: (1 - root.arrival) * (Theme.holographic ? 16 : 70) }
     HoverHandler { id: hover }
 
     ClippingRectangle {

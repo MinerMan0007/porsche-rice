@@ -24,6 +24,14 @@ hl.config({
             color          = "rgba(ff315833)",
             color_inactive = "rgba(00000066)",
         },
+        -- A thin neon glow around the focused window
+        glow = {
+            enabled        = true,
+            range          = gpu and 14 or 8,
+            render_power   = 3,
+            color          = "rgba(ff3cac55)",
+            color_inactive = "rgba(ff3cac00)",
+        },
         blur = {
             enabled  = gpu,
             size     = 8,

@@ -6,9 +6,9 @@ import qs.services
 Column {
     spacing: 2
     Row {
-        Label { text: Qt.formatDateTime(Time.now, "HH"); font.pixelSize: 148; font.weight: Font.Bold; font.letterSpacing: -7 }
+        LiveLabel { value: Qt.formatDateTime(Time.now, "HH"); font.pixelSize: 148; font.weight: Font.Bold; font.letterSpacing: -7 }
         Label { text: ":"; font.pixelSize: 132; font.weight: Font.Light; color: Theme.pink; leftPadding: 8; rightPadding: 2 }
-        Label { text: Qt.formatDateTime(Time.now, "mm"); font.pixelSize: 148; font.weight: Font.Light; font.letterSpacing: -7 }
+        LiveLabel { value: Qt.formatDateTime(Time.now, "mm"); font.pixelSize: 148; font.weight: Font.Light; font.letterSpacing: -7 }
     }
     Row {
         leftPadding: 8

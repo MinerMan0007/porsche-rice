@@ -7,6 +7,7 @@ import qs.services
 
 Card {
     id: root
+    lively: true
     readonly property var player: Players.active
     readonly property string title: player ? (player.trackTitle || player.identity) : "Nothing playing"
     readonly property string artist: player ? player.trackArtist : "Start a player to control it here"

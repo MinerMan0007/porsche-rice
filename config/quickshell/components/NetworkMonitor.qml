@@ -6,6 +6,22 @@ import qs.services
 
 Card {
     id: root
+    lively: true
+
+    // The arrow dips once per reading while data really flows.
+    component Arrow: Glyph {
+        id: arrow
+        property real rate
+        property int direction: 1
+        property real dip: 0
+        transform: Translate { y: arrow.dip * arrow.direction }
+        Connections { target: Network; function onHistoryChanged(): void { if (arrow.rate > 20480) nudge.restart(); } }
+        SequentialAnimation {
+            id: nudge
+            NumberAnimation { target: arrow; property: "dip"; to: 3; duration: Theme.fast; easing.type: Easing.OutQuad }
+            NumberAnimation { target: arrow; property: "dip"; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic }
+        }
+    }
     implicitWidth: 430
     implicitHeight: 168
 
@@ -43,9 +59,9 @@ Card {
         x: 20
         anchors { bottom: parent.bottom; bottomMargin: 16 }
         spacing: 6
-        Glyph { text: Icons.down; color: Theme.pink; font.pixelSize: 15 }
+        Arrow { rate: Network.down; text: Icons.down; color: Theme.pink; font.pixelSize: 15 }
         Label { mono: true; text: Network.rate(Network.down); width: 110 }
-        Glyph { text: Icons.up; color: Theme.purple; font.pixelSize: 15 }
+        Arrow { rate: Network.up; direction: -1; text: Icons.up; color: Theme.purple; font.pixelSize: 15 }
         Label { mono: true; text: Network.rate(Network.up) }
     }
     Label { anchors { right: parent.right; rightMargin: 20; bottom: parent.bottom; bottomMargin: 16 } mono: true; color: Theme.muted; text: "up " + SystemStats.uptime; font.pixelSize: 12 }

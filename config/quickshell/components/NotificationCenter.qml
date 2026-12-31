@@ -37,6 +37,7 @@ Popout {
         boundsBehavior: Flickable.StopAtBounds
         model: ScriptModel { values: Notifications.history }
         delegate: NotificationItem { required property var modelData; notification: modelData; width: list.width }
+        add: Transition { NumberAnimation { property: "arrival"; from: 0; to: 1; duration: Theme.slow; easing.type: Theme.enter } }
         remove: Transition { NumberAnimation { properties: "opacity"; to: 0; duration: Theme.fast } }
         displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.normal; easing.type: Easing.OutCubic } }
     }

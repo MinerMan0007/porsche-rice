@@ -11,7 +11,9 @@ Item {
     readonly property var c: scene.colors
 
     readonly property int segments: 60
-    readonly property int lit: Math.round(scene.cpu * segments)
+    // At the start the counter sweeps to the red line and back, then shows the CPU.
+    readonly property real sweep: Math.pow(Math.sin(Math.PI * scene.intro), 1.5)
+    readonly property int lit: Math.round(Math.max(scene.intro < 0.5 ? 0 : scene.cpu, sweep) * segments)
     readonly property real redline: 0.8
     // The rev counter lies on a wide arc, centred far below the panel.
     readonly property real arcX: width / 2

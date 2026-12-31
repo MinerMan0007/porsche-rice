@@ -17,7 +17,7 @@
 ## Features
 
 - **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
-- **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin and Spotify.
+- **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin, Firefox and Spotify.
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with a visualizer, and a network monitor.
 - **Animated wallpaper** for each theme, from a video or an image.
@@ -49,6 +49,8 @@ The `porsche-*` commands are in `~/.local/bin`; add it to your `PATH` to leave t
 
 Dolphin changes the next time it starts. Spotify needs `spotify-launcher`, and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`.
 
+An open Firefox follows within a few seconds. This needs `porsche-firefox live`, which the installer runs; it asks for your password to add two small files to `/usr/lib/firefox`. Without it, Firefox shows a new theme the next time it starts, or after `porsche-firefox restart`, which reopens your tabs (private windows and half-written forms are lost). Websites keep their own colours. Undo with `porsche-firefox restore`. Firefox from Flatpak or Snap is not supported.
+
 ## Install
 
 You need Arch Linux and an AUR helper (`yay` or `paru`) for the animated wallpaper.
@@ -78,6 +80,7 @@ Then:
 - Adds one `include` line to `kitty.conf`.
 - Puts the `porsche-*` commands in `~/.local/bin`.
 - Sets the colours and icons of Dolphin.
+- Adds a stylesheet to your default Firefox profile; bookmarks and extensions are not touched. Two files in `/usr/lib/firefox` let it change colours while open.
 - Masks dunst, because only one program can receive notifications.
 - Enables Bluetooth, audio and, if nothing else manages the network, NetworkManager.
 
@@ -144,13 +147,29 @@ hl.config({ decoration = { blur = { enabled = true }, shadow = { enabled = true 
 </details>
 
 <details>
+<summary><b>Animations</b></summary>
+
+Each theme moves in its own way: Porsche RetroWave launches windows and slides panels in from the edge, Night Harbor lets them materialise in place. Window motion is in `config/hypr/porsche/animations.lua`, the shell's in `config/quickshell/styles/Theme.qml`.
+
+To reduce motion everywhere, use the desktop-wide setting, then log out and in:
+
+```bash
+gsettings set org.gnome.desktop.interface enable-animations false
+```
+
+For the shell alone, set `motion` to `"reduced"` in `Config.qml`.
+
+</details>
+
+<details>
 <summary><b>Repository layout</b></summary>
 
 ```
 install.sh              installer and uninstaller
 packages.txt            repository packages; packages-aur.txt: mpvpaper only
-bin/                    porsche-shell, porsche-theme, porsche-wallpaper, porsche-spotify
+bin/                    porsche-shell, porsche-theme, porsche-wallpaper, porsche-spotify, porsche-firefox
 config/hypr/            hyprland.lua loads one file per concern from porsche/
+config/firefox/         styles for the browser and its own pages
 config/quickshell/
   shell.qml             entry point, shortcuts, IPC
   Config.qml            your settings

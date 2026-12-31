@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import qs
 import qs.styles
 import qs.services
 
@@ -29,7 +30,7 @@ PanelWindow {
     Connections {
         target: Theme
         function onCurrentChanged(): void {
-            if (!root.armed) return;
+            if (!root.armed || Config.reducedMotion) return;
             run.from = run.running ? Math.min(root.p, 0.28) : 0;   // already covered: stay so
             run.restart();
         }

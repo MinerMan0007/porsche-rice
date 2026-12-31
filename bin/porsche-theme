@@ -2,7 +2,7 @@
 """Desktop themes: list | current | set ID | apply
 
 A theme is one file: ~/.config/quickshell/themes/<id>.json. `set` writes the
-chosen colours for Quickshell, hyprlock, kitty, Hyprland, Dolphin and Spotify to
+chosen colours for Quickshell, hyprlock, kitty, Hyprland, Dolphin, Firefox and Spotify to
 ~/.local/share/porsche-rice/theme/, which they all read at start, so the choice
 survives a reboot. `apply` rewrites those files for the current theme.
 """
@@ -74,6 +74,7 @@ def dolphin(theme):
 def spotify(theme):
     """Spotify's own colour variables; bin/porsche-spotify adds this to Spotify."""
     c, radius = theme["colors"], theme.get("style", {}).get("radius", 16)
+    small = theme.get("style", {}).get("radiusSmall", 10)
     return f"""html.encore-dark-theme, html.encore-dark-theme .encore-base-set {{
   --background-base: {c["surface"]};
   --background-highlight: {c["surfaceAlt"]};
@@ -107,6 +108,62 @@ html.encore-dark-theme .encore-bright-accent-set {{
 #main-view, div:has(> #main-view) > * {{ border-radius: {radius}px; }}
 #Desktop_PanelContainer_Id {{ clip-path: inset(0 round {radius}px); }}
 [data-testid="progress-bar"] {{ --fg-color: {c["primary"]} !important; }}
+
+/* Glass: the panels let the glow of the frame through and have a hairline edge. */
+#Desktop_LeftSidebar_Id, #main-view, #Desktop_PanelContainer_Id {{
+  background-color: color-mix(in srgb, {c["surface"]} 72%, transparent) !important;
+}}
+#Desktop_LeftSidebar_Id, #main-view {{ box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05); }}
+[data-testid="search-input"], [data-testid="home-button"] {{ background-color: color-mix(in srgb, {c["surfaceAlt"]} 80%, transparent) !important; }}
+
+/* Accents: selected filter, play button, search focus, selected text */
+[data-encore-id="chip"][aria-checked="true"] > span, [data-encore-id="chip"][aria-selected="true"] > span,
+[data-testid="control-button-playpause"] > span {{
+  background-color: {c["primary"]} !important;
+  color: {c["background"]} !important;
+}}
+[data-testid="search-input"]:focus {{ box-shadow: 0 0 0 1.5px {c["primary"]}, 0 0 18px -4px {c["primary"]} !important; }}
+::selection {{ background: {c["tertiary"]}; color: {c["background"]}; }}
+.os-scrollbar-handle {{ background: color-mix(in srgb, {c["muted"]} 55%, transparent) !important; border-radius: 9px !important; }}
+.os-scrollbar-handle:hover, .os-scrollbar-handle:active {{ background: {c["primary"]} !important; }}
+
+/* Covers, cards and menus are rounded like the rest of the desktop. */
+[data-encore-id="card"], [data-testid="card-image"], [data-testid="cover-art-image"], [data-testid="cover-art-button"],
+[data-testid="entity-image"]:not([style*="50%"]) {{ border-radius: {small}px; }}
+[data-testid="context-menu"], #context-menu > ul, [role="menu"] {{
+  border-radius: {small}px !important;
+  border: 1px solid rgb(255 255 255 / 0.08);
+}}
+
+@media (prefers-reduced-motion: no-preference) {{
+  [data-encore-id="card"] {{ transition: background-color 200ms ease, box-shadow 260ms ease; }}
+  [data-encore-id="card"]:hover {{ box-shadow: inset 0 0 0 1px color-mix(in srgb, {c["primary"]} 38%, transparent); }}
+  [data-testid="card-image"] {{ transition: filter 240ms ease; }}
+  [data-encore-id="card"]:hover [data-testid="card-image"] {{ filter: brightness(1.08); }}
+  [data-encore-id="listRow"], [role="row"] > div {{ transition: background-color 160ms ease; }}
+  [data-testid="control-button-playpause"] {{ transition: filter 200ms ease, transform 140ms ease; border-radius: 50%; }}
+  [data-testid="control-button-playpause"]:hover {{ filter: drop-shadow(0 0 7px color-mix(in srgb, {c["primary"]} 70%, transparent)); }}
+  .os-scrollbar-handle {{ transition: background-color 160ms ease !important; }}
+  /* A theme change fades in while Spotify is open. */
+  [data-testid="root"] > div, #main-view, #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id {{ transition: background-color 500ms ease; }}
+}}
+"""
+
+
+def firefox(theme):
+    """Colours for config/firefox. Kept to Firefox's own pages, so websites do not see them."""
+    c, style = theme["colors"], theme.get("style", {})
+    names = "background surface surface-alt hover primary secondary tertiary text muted".split()
+    colors = "\n".join(f"    --rice-{n}: {c[k]};" for n, k in zip(names, KEYS))
+    return f"""@-moz-document url-prefix("chrome:"), url-prefix("about:") {{
+  :root {{
+{colors}
+    --rice-radius: {style.get("radius", 16)}px;
+    --rice-radius-small: {style.get("radiusSmall", 10)}px;
+    --rice-glass: 90%;
+  }}
+}}
+:root {{ scrollbar-color: {c["muted"]}b0 transparent; }}
 """
 
 
@@ -141,10 +198,15 @@ def apply(theme):
         active_border   = {{ colors = {{ "rgba({h["secondary"]}ee)", "rgba({h["primary"]}ee)", "rgba({h["tertiary"]}ee)" }}, angle = 45 }},
         inactive_border = "rgba({h["surfaceAlt"]}cc)",
     }} }},
-    decoration = {{ shadow = {{ color = "rgba({h["secondary"]}33)" }} }},
+    decoration = {{
+        shadow = {{ color = "rgba({h["secondary"]}33)" }},
+        glow   = {{ color = "rgba({h["primary"]}55)", color_inactive = "rgba({h["primary"]}00)" }},
+    }},
     misc = {{ background_color = "rgba({h["background"]}ff)" }},
 }})
 ''')
+    write(out / "firefox.css", firefox(theme))
+    run(Path(__file__).resolve().with_name("porsche-firefox"), "sync")   # shows when Firefox starts
     write(out / "spotify.css", spotify(theme))
     patched = share / "spotify-launcher/install/usr/share/spotify/Apps/xpui"
     if (patched / "rice.js").is_file():
@@ -158,6 +220,7 @@ def apply(theme):
         run("kwriteconfig6", "--file", "dolphinrc", "--group", "UiSettings", "--key", "ColorScheme", scheme)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         run("hyprctl", "eval", f'dofile("{out}/hypr.lua")')
+        run("hyprctl", "eval", f'dofile("{config}/hypr/porsche/animations.lua")')
     run("pkill", "-USR1", "-u", str(os.getuid()), "-x", "kitty")   # kitty reloads its colours
 
 

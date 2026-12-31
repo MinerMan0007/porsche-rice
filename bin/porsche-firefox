@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Firefox in the colours of the desktop theme: setup | live | sync | restart | restore
+
+  setup    add the stylesheets to the Firefox profiles in use
+  live     let an open Firefox change colours with the desktop; asks for your password
+  sync     copy the colours of a new theme into them (porsche-theme does this)
+  restart  reopen Firefox with the same windows and tabs, to show a new theme
+  restore  take them out again
+
+A profile gets the folder chrome/porsche-rice, two @import lines in userChrome.css and
+userContent.css, and one marked block in user.js. The files are copies, because web
+pages run in a sandbox that cannot read stylesheets outside the profile.
+Firefox reads its stylesheets at start, so without `live` a new theme shows after a
+restart. `live` adds two small files to /usr/lib/firefox, which updates leave alone.
+"""
+import configparser, json, os, re, shutil, subprocess, sys, time
+from pathlib import Path
+
+home = Path.home()
+config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "porsche-rice"
+START, END = "// porsche-rice: start\n", "// porsche-rice: end\n"
+PREFS = START + 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n' + END
+ONCE = 'user_pref("browser.sessionstore.resume_session_once", true); // porsche-rice: once\n'
+MARK = "/* porsche-rice */"
+PROGRAM = Path("/usr/lib/firefox")
+LIVE = {"porsche-rice.js": PROGRAM / "defaults/pref/porsche-rice.js", "porsche-rice.cfg": PROGRAM / "porsche-rice.cfg"}
+FILES = {"colors.css": data / "theme/firefox.css", "userChrome.css": data / "firefox/userChrome.css", "userContent.css": data / "firefox/userContent.css"}
+
+
+def profiles(every=False):
+    """The default profile of every Firefox installation, else the default one; or all."""
+    found = []
+    for root in (config / "mozilla/firefox", home / ".mozilla/firefox"):
+        ini = configparser.ConfigParser(interpolation=None)
+        ini.read(root / "profiles.ini")
+        paths = [s["Default"] for n, s in ini.items() if n.startswith("Install") and "Default" in s]
+        if every:
+            paths = [s["Path"] for n, s in ini.items() if n.startswith("Profile") and "Path" in s]
+        paths = paths or [s["Path"] for n, s in ini.items() if n.startswith("Profile") and s.get("Default") == "1"]
+        found += [root / p for p in paths if (root / p).is_dir()]   # an absolute path replaces root
+    return list(dict.fromkeys(found))
+
+
+def imports(name):
+    return "".join(f'@import "porsche-rice/{f}"; {MARK}\n' for f in ("colors.css", name))
+
+
+def clean(text):
+    text = re.sub(re.escape(START) + ".*?" + re.escape(END), "", text, flags=re.S).replace(ONCE, "")
+    return "".join(l for l in text.splitlines(True) if MARK not in l)
+
+
+def write(path, text):
+    """Leave other content alone; remove the file when nothing else was in it."""
+    if not text:
+        path.unlink(missing_ok=True)
+    elif not path.is_file() or path.read_text() != text:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+
+
+def copy(profile):
+    folder = profile / "chrome/porsche-rice"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, source in FILES.items():
+        shutil.copyfile(source, folder / name)
+
+
+def edit(profile, add):
+    if add:
+        copy(profile)
+    else:
+        shutil.rmtree(profile / "chrome/porsche-rice", ignore_errors=True)
+    for name in ("userChrome.css", "userContent.css"):
+        f = profile / "chrome" / name
+        write(f, (imports(name) if add else "") + clean(f.read_text() if f.is_file() else ""))   # imports come first
+    f = profile / "user.js"
+    old = clean(f.read_text() if f.is_file() else "")
+    if add and old and not old.endswith("\n"):
+        old += "\n"
+    write(f, old + (PREFS if add else ""))
+
+
+def pids():
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "firefox"], capture_output=True, text=True).stdout.split()
+
+
+command = sys.argv[1:]
+if command == ["setup"]:
+    for p in profiles():
+        edit(p, True)
+elif command == ["live"]:
+    if not (PROGRAM / "defaults/pref").is_dir():
+        sys.exit(f"Firefox is not in {PROGRAM}.")
+    others = [f for f in (PROGRAM / "defaults/pref").glob("*.js") if f not in LIVE.values() and "general.config.filename" in f.read_text()]
+    if others:
+        sys.exit(f"Firefox already has a configuration script ({others[0]}); left as it is.")
+    for name, target in LIVE.items():
+        source = data / "firefox/live" / name
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            if subprocess.run(["sudo", "install", "-m644", source, target]).returncode:
+                sys.exit("Not installed.")
+    print("Done. Restart Firefox once: porsche-firefox restart")
+elif command == ["sync"]:
+    for p in profiles(every=True):
+        if (p / "chrome/porsche-rice").is_dir():
+            copy(p)
+elif command == ["restore"]:
+    for p in profiles(every=True):
+        edit(p, False)
+    installed = [f for f in LIVE.values() if f.exists()]
+    if installed:
+        subprocess.run(["sudo", "rm", "--", *installed])
+elif command == ["restart"]:
+    # Close the windows as a person would: a signal ends Firefox before it saves the tabs.
+    running = pids()
+    if running:
+        clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout or "[]")
+        windows = [c["address"] for c in clients if str(c["pid"]) in running]
+        if len(windows) == 1:
+            subprocess.run(["hyprctl", "dispatch", f'hl.dsp.window.close({{ window = "address:{windows[0]}" }})'], stdout=subprocess.DEVNULL)
+        else:   # closed one by one, only the last would come back
+            print("Several windows are open. Press Ctrl+Q in Firefox; it then opens again with all of them.")
+    for _ in range(600):
+        if not pids():
+            break
+        time.sleep(0.1)
+    else:
+        sys.exit("Firefox is still open, perhaps with a question. Close it and open it again yourself.")
+    used = [p / "user.js" for p in profiles() if (p / "user.js").is_file()]
+    try:
+        for f in used:
+            f.write_text(f.read_text() + ONCE)
+        subprocess.Popen(["firefox"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(5)   # until it has read user.js
+    finally:
+        for f in used:
+            f.write_text(f.read_text().replace(ONCE, ""))
+else:
+    sys.exit("Usage: porsche-firefox {setup|live|sync|restart|restore}")

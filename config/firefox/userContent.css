@@ -1,0 +1,35 @@
+/* Firefox's own pages. Websites keep their colours; only their scrollbars get a
+ * neutral default (in the generated colors.css), which a site can override. */
+
+@-moz-document url-prefix("about:") {
+  :root {
+    --color-accent-primary: var(--rice-primary) !important;
+    --color-accent-primary-hover: color-mix(in srgb, var(--rice-primary) 85%, white) !important;
+    --color-accent-primary-active: color-mix(in srgb, var(--rice-primary) 85%, black) !important;
+    --focus-outline-color: var(--rice-primary) !important;
+    --link-color: var(--rice-primary) !important;
+  }
+}
+
+/* New tab and start page */
+@-moz-document url("about:home"), url("about:newtab"), url("about:privatebrowsing") {
+  :root {
+    color-scheme: dark !important;
+    --newtab-background-color: var(--rice-background) !important;
+    --newtab-background-color-secondary: var(--rice-surface-alt) !important;
+    --newtab-text-primary-color: var(--rice-text) !important;
+    --newtab-primary-action-background: var(--rice-primary) !important;
+    --newtab-primary-element-hover-color: var(--rice-hover) !important;
+  }
+  body {
+    background:
+      radial-gradient(90% 60% at 50% 0, color-mix(in srgb, var(--rice-tertiary) 20%, transparent), transparent),
+      var(--rice-background) !important;
+    color: var(--rice-text) !important;
+  }
+}
+
+/* An empty page is dark too, so opening a tab does not flash white. */
+@-moz-document url("about:blank") {
+  :root { background-color: var(--rice-background); }
+}

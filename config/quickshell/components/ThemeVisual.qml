@@ -30,6 +30,15 @@ Item {
     readonly property string loadText: hot ? Math.round(SystemStats.temperature) + "°C" : SystemStats.load.toFixed(2)
     readonly property string memoryText: SystemStats.memoryUsedGiB.toFixed(1) + "/" + Math.round(SystemStats.memoryTotalGiB) + "G"
 
+    // Runs 0 to 1 once for every new visual: ignition, or the city lights coming on.
+    property real intro: 1
+    SequentialAnimation {
+        id: start
+        PropertyAction { target: root; property: "intro"; value: Config.reducedMotion ? 1 : 0 }
+        PauseAnimation { duration: Config.reducedMotion ? 0 : 1100 }   // the theme transition covers the screen
+        NumberAnimation { target: root; property: "intro"; to: 1; duration: Config.reducedMotion ? 0 : 1500 }
+    }
+
     // `colors` is a copy, so the old visual keeps its own colours while it fades out.
     readonly property var live: ({ id: Theme.current, background: Theme.background, primary: Theme.pink, secondary: Theme.red,
                                    tertiary: Theme.purple, text: Theme.text, muted: Theme.muted })
@@ -38,6 +47,7 @@ Item {
     readonly property var visuals: ({ "night-harbor": city })
 
     function show(): void {
+        if (colors.id !== live.id || !visual.sourceComponent) start.restart();
         colors = live;
         visual.sourceComponent = visuals[colors.id] ?? dashboard;
     }
@@ -59,7 +69,7 @@ Item {
     Timer {
         interval: Config.lite ? 100 : 33
         repeat: true
-        running: root.running
+        running: root.running && !Config.reducedMotion
         onTriggered: {
             const dt = interval / 1000;
             root.time += dt;
@@ -75,7 +85,7 @@ Item {
     }
     Connections {
         target: SystemStats
-        enabled: !root.running
+        enabled: !root.running || Config.reducedMotion
         function onCpuChanged(): void { root.cpu = SystemStats.cpu; }
     }
     Timer {

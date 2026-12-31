@@ -10,7 +10,9 @@ PanelWindow {
     property bool shown: false
     property bool armed: false   // ignore the initial value at startup
     screen: Ui.screen
-    visible: shown
+    property real progress: shown ? 1 : 0
+    Behavior on progress { NumberAnimation { duration: root.shown ? Theme.normal : Theme.fast; easing.type: Easing.OutCubic } }
+    visible: progress > 0
     anchors.bottom: true
     margins.bottom: 90
     implicitWidth: 300; implicitHeight: 54
@@ -33,7 +35,9 @@ PanelWindow {
         function onMutedChanged(): void { root.show(); }
     }
     Card {
-        anchors.fill: parent
+        width: parent.width; height: parent.height
+        y: (1 - root.progress) * 14
+        opacity: root.progress
         radius: height / 2
         NeonSlider { anchors { fill: parent; margins: 8; rightMargin: 18 } icon: Audio.icon; value: Audio.volume; dimmed: Audio.muted }
     }

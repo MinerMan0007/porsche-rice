@@ -34,8 +34,8 @@ run()  { if ((dry)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
 [[ ${ID:-} == arch || " ${ID_LIKE:-} " == *" arch "* ]] || { warn "This installer supports Arch Linux only (found: ${ID:-unknown})."; exit 1; }
 
 # What this rice owns: source in the repository -> destination.
-sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell bin/porsche-theme bin/porsche-spotify config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
-targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$bin/porsche-theme" "$bin/porsche-spotify" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
+sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell bin/porsche-theme bin/porsche-spotify bin/porsche-firefox config/firefox config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
+targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$bin/porsche-theme" "$bin/porsche-spotify" "$bin/porsche-firefox" "$data/firefox" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
 
 if ((uninstall)); then
     # The oldest backup holds the original files; later ones hold this rice.
@@ -43,6 +43,7 @@ if ((uninstall)); then
     [[ -n $last ]] || { warn "No backup found in $data/backups"; exit 1; }
     info "Restoring $last"
     if [[ -x $bin/porsche-spotify ]]; then run "$bin/porsche-spotify" restore || warn "Spotify keeps its theme. Close it, then run: $root/bin/porsche-spotify restore"; fi
+    if [[ -x $bin/porsche-firefox ]]; then run "$bin/porsche-firefox" restore || true; fi
     # Current files are moved aside, not deleted.
     for t in "${targets[@]}" "$conf/kitty/kitty.conf"; do
         rel=${t#"$HOME"/}
@@ -152,6 +153,8 @@ fi
 # Colours of the chosen theme, for the programs that Quickshell does not draw.
 run "$bin/porsche-theme" apply || warn "Could not apply the theme; the default colours are used."
 run "$bin/porsche-spotify" setup
+run "$bin/porsche-firefox" setup || warn "Firefox keeps its own look."
+if ((packages)) && [[ -d /usr/lib/firefox ]]; then run "$bin/porsche-firefox" live || warn "Firefox shows a new theme only after a restart."; fi
 
 # Papirus-Porsche is Papirus-Dark with its own violet folders: links only, no copies.
 icons="${data%/*}/icons/Papirus-Porsche"

@@ -24,7 +24,6 @@ PanelWindow {
         id: column
         width: parent.width
         spacing: 8
-        add: Transition { NumberAnimation { property: "x"; from: 60; to: 0; duration: Theme.normal; easing.type: Easing.OutCubic } }
         move: Transition { NumberAnimation { property: "y"; duration: Theme.normal; easing.type: Easing.OutCubic } }
         Repeater {
             model: ScriptModel { values: Notifications.popups }
@@ -34,12 +33,18 @@ PanelWindow {
                 notification: modelData
                 popup: true
                 width: column.width
+                NumberAnimation on arrival { from: 0; to: 1; duration: Theme.slow; easing.type: Theme.enter }
+                SequentialAnimation {
+                    id: leave
+                    NumberAnimation { target: item; property: "arrival"; to: 0; duration: Theme.normal; easing.type: Easing.InCubic }
+                    ScriptAction { script: item.modelData.transient ? item.modelData.expire() : Notifications.hidePopup(item.modelData) }
+                }
                 Timer {
                     // Critical notifications stay until dismissed. The spec's
                     // timeout (ms) is honoured when an application sets one.
                     interval: item.modelData.expireTimeout > 0 ? item.modelData.expireTimeout : Config.popupTimeout
                     running: item.modelData.urgency !== NotificationUrgency.Critical && !item.hovered
-                    onTriggered: item.modelData.transient ? item.modelData.expire() : Notifications.hidePopup(item.modelData)
+                    onTriggered: leave.start()
                 }
             }
         }

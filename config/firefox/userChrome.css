@@ -1,0 +1,100 @@
+/* Firefox's own interface in the style of the desktop. Colours come from
+ * colors.css next to it, which porsche-theme writes.
+ * Mostly Firefox's own design tokens, so updates are unlikely to break it. */
+
+:root {
+  color-scheme: dark !important;
+
+  /* Window: slightly see-through; the page itself stays solid. */
+  --toolbox-background-color: color-mix(in srgb, var(--rice-background) var(--rice-glass), transparent) !important;
+  --toolbox-background-color-inactive: color-mix(in srgb, var(--rice-background) var(--rice-glass), transparent) !important;
+  --toolbox-text-color: var(--rice-text) !important;
+  --toolbox-text-color-inactive: var(--rice-muted) !important;
+  --toolbar-background-color: transparent !important;
+  --toolbar-text-color: var(--rice-text) !important;
+  --chrome-content-separator-color: transparent !important;
+  --tabs-navbar-separator-style: none !important;
+  --sidebar-background-color: var(--rice-surface) !important;
+  --sidebar-text-color: var(--rice-text) !important;
+
+  /* Accent and focus */
+  --color-accent-primary: var(--rice-primary) !important;
+  --color-accent-primary-hover: color-mix(in srgb, var(--rice-primary) 85%, white) !important;
+  --color-accent-primary-active: color-mix(in srgb, var(--rice-primary) 85%, black) !important;
+  --button-text-color-primary: var(--rice-background) !important;
+  --focus-outline-color: var(--rice-primary) !important;
+
+  /* Buttons */
+  --toolbarbutton-icon-fill: color-mix(in srgb, var(--rice-text) 82%, transparent) !important;
+  --toolbarbutton-background-color-hover: color-mix(in srgb, var(--rice-hover) 90%, transparent) !important;
+  --toolbarbutton-background-color-active: color-mix(in srgb, var(--rice-primary) 28%, transparent) !important;
+  --toolbarbutton-border-radius: var(--rice-radius-small) !important;
+
+  /* Address bar */
+  --toolbar-field-background-color: color-mix(in srgb, var(--rice-surface-alt) 78%, transparent) !important;
+  --toolbar-field-background-color-focus: var(--rice-surface) !important;
+  --toolbar-field-text-color: var(--rice-text) !important;
+  --toolbar-field-text-color-focus: var(--rice-text) !important;
+  --toolbar-field-border-color: rgb(255 255 255 / 0.07) !important;
+  --toolbar-field-border-color-focus: color-mix(in srgb, var(--rice-primary) 70%, transparent) !important;
+  --urlbar-border-radius: var(--rice-radius) !important;
+  --urlbarview-border-radius: var(--rice-radius) !important;
+  --urlbarview-background-color-hover: color-mix(in srgb, var(--rice-hover) 70%, transparent) !important;
+  --urlbarview-background-color-selected: color-mix(in srgb, var(--rice-primary) 24%, var(--rice-surface)) !important;
+  --urlbarview-text-color-selected: var(--rice-text) !important;
+
+  /* Tabs */
+  --tab-border-radius: var(--rice-radius-small) !important;
+  --tab-background-color-hover: color-mix(in srgb, var(--rice-hover) 60%, transparent) !important;
+  --tab-background-color-selected: var(--rice-surface-alt) !important;
+  --tab-text-color-selected: var(--rice-text) !important;
+  --tab-border-color-selected: transparent !important;
+  --tab-icon-fill-loading: var(--rice-primary) !important;
+
+  /* Panels and menus */
+  --panel-background-color: var(--rice-surface) !important;
+  --panel-text-color: var(--rice-text) !important;
+  --panel-border-color: rgb(255 255 255 / 0.09) !important;
+  --panel-border-radius: var(--rice-radius) !important;
+  --panel-separator-color: rgb(255 255 255 / 0.08) !important;
+}
+
+/* Motion: short, and none when the desktop asks for less. */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-background { transition: background-color 180ms ease, box-shadow 260ms ease !important; }
+  .tab-close-button, .toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text {
+    transition: background-color 160ms ease, fill 160ms ease, scale 140ms ease !important;
+  }
+  .toolbarbutton-1:active > .toolbarbutton-icon { scale: 0.92; }
+  .urlbar-background { transition: background-color 200ms ease, border-color 200ms ease, box-shadow 260ms ease !important; }
+}
+
+/* The selected tab carries a neon line, like the active items of the shell. */
+.tab-background[selected] {
+  box-shadow:
+    inset 0 -2px 0 -0.5px var(--rice-primary),
+    0 2px 12px -6px var(--rice-primary) !important;
+}
+.toolbarbutton-1:hover { --toolbarbutton-icon-fill: var(--rice-primary) !important; }
+.urlbar[focused] > .urlbar-background { box-shadow: 0 0 16px -4px color-mix(in srgb, var(--rice-primary) 60%, transparent) !important; }
+
+/* Context menus follow the panels instead of the GTK theme. */
+menupopup:not([type="arrow"]) {
+  appearance: none !important;
+  background: transparent !important;
+  color: var(--rice-text) !important;
+  --panel-background-color: var(--rice-surface) !important;
+  --panel-border-radius: var(--rice-radius-small) !important;
+}
+menupopup > :is(menu, menuitem):not([disabled]) {
+  appearance: none !important;
+  border-radius: calc(var(--rice-radius-small) - 3px) !important;
+  color: var(--rice-text) !important;
+
+  &:is([_moz-menuactive], :hover) {
+    background-color: color-mix(in srgb, var(--rice-primary) 24%, var(--rice-surface)) !important;
+  }
+}
+menupopup > :is(menu, menuitem)[disabled] { color: var(--rice-muted) !important; }
+
+::selection { background-color: var(--rice-tertiary); color: var(--rice-background); }
