@@ -19,7 +19,7 @@
 - **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
 - **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin, Firefox and Spotify.
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots and a live list of your shortcuts.
-- **Desktop widgets.** Clock, weather, music player with a visualizer, and a network monitor.
+- **Desktop widgets.** Clock, weather, music player with the cover in a ring that moves to the beat, and a network monitor.
 - **Animated wallpaper** for each theme, from a video or an image.
 - **Works without a GPU.** A lighter profile is chosen automatically, for example in a virtual machine.
 - **Reversible.** The installer backs up the files it replaces and can restore them.

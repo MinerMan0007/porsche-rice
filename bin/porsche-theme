@@ -100,9 +100,12 @@ html.encore-dark-theme .encore-bright-accent-set {{
   --text-base: {c["background"]};
   --essential-base: {c["background"]};
 }}
-/* The frame around the panels: black by default, here a faint glow from the top. */
+/* The frame around the panels: black by default, here neon light from two corners. */
 [data-testid="root"] > div {{
-  background: radial-gradient(120% 60% at 50% 0, color-mix(in srgb, {c["tertiary"]} 16%, {c["background"]}), {c["background"]});
+  background:
+    radial-gradient(70% 75% at 0 0, color-mix(in srgb, {c["tertiary"]} 34%, transparent), transparent),
+    radial-gradient(60% 70% at 100% 100%, color-mix(in srgb, {c["primary"]} 20%, transparent), transparent),
+    {c["background"]};
 }}
 #global-nav-bar, div:has(> [data-testid="now-playing-bar"]) {{ background: transparent; }}
 #main-view, div:has(> #main-view) > * {{ border-radius: {radius}px; }}
@@ -122,10 +125,61 @@ html.encore-dark-theme .encore-bright-accent-set {{
   background-color: {c["primary"]} !important;
   color: {c["background"]} !important;
 }}
+[data-testid="now-playing-bar"] button:is([data-active="true"], [aria-pressed="true"]) {{ color: {c["primary"]} !important; }}
 [data-testid="search-input"]:focus {{ box-shadow: 0 0 0 1.5px {c["primary"]}, 0 0 18px -4px {c["primary"]} !important; }}
 ::selection {{ background: {c["tertiary"]}; color: {c["background"]}; }}
 .os-scrollbar-handle {{ background: color-mix(in srgb, {c["muted"]} 55%, transparent) !important; border-radius: 9px !important; }}
 .os-scrollbar-handle:hover, .os-scrollbar-handle:active {{ background: {c["primary"]} !important; }}
+
+/* Filters and the search field are tinted instead of grey. */
+[data-encore-id="chip"][aria-checked="false"] > span, [data-encore-id="chip"][aria-selected="false"] > span {{
+  background-color: color-mix(in srgb, {c["tertiary"]} 20%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, {c["tertiary"]} 32%, transparent);
+}}
+[data-testid="search-input"] {{ box-shadow: inset 0 0 0 1px color-mix(in srgb, {c["tertiary"]} 35%, transparent); }}
+
+/* Top of the home page (grey by default); on playlists and albums the cover's own colour is kept, but tinted. */
+main:has([data-testid="home-page"]) > div > div:empty[style*="background-color"] {{
+  background: linear-gradient(100deg, color-mix(in srgb, {c["tertiary"]} 42%, transparent), color-mix(in srgb, {c["primary"]} 24%, transparent)) !important;
+  mask-image: linear-gradient(black, transparent);
+}}
+[data-testid="entity-header"] > div[style*="--background-base"] {{
+  background: linear-gradient(100deg, color-mix(in srgb, var(--background-base) 45%, {c["tertiary"]}), color-mix(in srgb, var(--background-base) 70%, {c["primary"]})) !important;
+  opacity: 0.55;
+}}
+section:has(> [data-testid="entity-header"]) > div:not([data-testid="entity-header"]) > div[style*="--background-base"] {{
+  background-image: linear-gradient(color-mix(in srgb, {c["tertiary"]} 26%, transparent), transparent 230px) !important;
+}}
+[data-testid="topbar"] > div[style*="--background-base"] {{ background-color: {c["surfaceAlt"]} !important; }}
+
+/* Headings */
+[data-testid="component-shelf"] h2 {{ width: fit-content; }}
+[data-testid="component-shelf"] h2, [data-testid="entity-header"] h1 {{
+  background: linear-gradient(90deg, {c["text"]} 30%, {c["primary"]});
+  background-clip: text;
+  color: transparent !important;
+}}
+
+/* Player: a neon line along the top, a gradient on the progress and volume bars, light around the cover */
+div:has(> [data-testid="now-playing-bar"]) {{
+  background: linear-gradient(90deg, transparent, {c["tertiary"]} 25%, {c["primary"]} 75%, transparent) top / 100% 1px no-repeat;
+}}
+[data-testid="progress-bar-background"] > div:first-child > div:last-child > div {{
+  background: linear-gradient(90deg, {c["tertiary"]}, {c["primary"]}) !important;
+}}
+[data-testid="now-playing-bar"] [data-testid="cover-art-image"] {{ box-shadow: 0 0 16px -2px color-mix(in srgb, {c["primary"]} 60%, transparent); }}
+
+/* Lyrics, in the side panel and on their own page */
+[style*="--lyrics-color-background"] {{
+  --lyrics-color-background: {c["surfaceAlt"]} !important;
+  --lyrics-color-active: {c["primary"]} !important;
+  --lyrics-color-passed: color-mix(in srgb, {c["primary"]} 45%, {c["text"]}) !important;
+  --lyrics-color-inactive: color-mix(in srgb, {c["text"]} 62%, {c["tertiary"]}) !important;
+}}
+[data-testid="lyrics-npv-section"] {{
+  background: linear-gradient(150deg, color-mix(in srgb, {c["tertiary"]} 45%, {c["surface"]}), color-mix(in srgb, {c["primary"]} 16%, {c["surface"]})) !important;
+  border-radius: {radius}px !important;
+}}
 
 /* Covers, cards and menus are rounded like the rest of the desktop. */
 [data-encore-id="card"], [data-testid="card-image"], [data-testid="cover-art-image"], [data-testid="cover-art-button"],
@@ -137,7 +191,7 @@ html.encore-dark-theme .encore-bright-accent-set {{
 
 @media (prefers-reduced-motion: no-preference) {{
   [data-encore-id="card"] {{ transition: background-color 200ms ease, box-shadow 260ms ease; }}
-  [data-encore-id="card"]:hover {{ box-shadow: inset 0 0 0 1px color-mix(in srgb, {c["primary"]} 38%, transparent); }}
+  [data-encore-id="card"]:hover {{ box-shadow: inset 0 0 0 1px color-mix(in srgb, {c["primary"]} 45%, transparent), 0 6px 26px -10px {c["primary"]}; }}
   [data-testid="card-image"] {{ transition: filter 240ms ease; }}
   [data-encore-id="card"]:hover [data-testid="card-image"] {{ filter: brightness(1.08); }}
   [data-encore-id="listRow"], [role="row"] > div {{ transition: background-color 160ms ease; }}

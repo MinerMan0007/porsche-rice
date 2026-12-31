@@ -1,6 +1,5 @@
-// MPRIS player card with album art, seek bar and transport controls.
+// MPRIS player card with the cover in a ring that moves to the music, seek bar and transport controls.
 import QtQuick
-import Quickshell.Widgets
 import qs
 import qs.styles
 import qs.services
@@ -11,16 +10,12 @@ Card {
     readonly property var player: Players.active
     readonly property string title: player ? (player.trackTitle || player.identity) : "Nothing playing"
     readonly property string artist: player ? player.trackArtist : "Start a player to control it here"
-    readonly property string artUrl: player?.trackArtUrl ?? ""
     // What is on screen. It follows the player after a short fade-out.
     property string shownTitle: title
     property string shownArtist: artist
-    property string shownArt: artUrl
     onTitleChanged: textSwap.restart()
     onArtistChanged: textSwap.restart()
-    onArtUrlChanged: artSwap.restart()
     Timer { id: textSwap; interval: Theme.normal; onTriggered: { root.shownTitle = root.title; root.shownArtist = root.artist; } }
-    Timer { id: artSwap; interval: Theme.normal; onTriggered: root.shownArt = root.artUrl }
 
     opacity: 0
     Component.onCompleted: opacity = 1
@@ -29,26 +24,16 @@ Card {
     implicitWidth: 430
     implicitHeight: 168
 
-    ClippingRectangle {
-        id: art
+    MusicRing {
+        id: ring
         x: 16
         anchors.verticalCenter: parent.verticalCenter
         width: 136; height: 136
-        radius: Theme.radius
-        color: Theme.surfaceAlt
-        Glyph { anchors.centerIn: parent; text: Icons.music; font.pixelSize: 44; color: Theme.alpha(Theme.purple, 0.7) }
-        Image {
-            anchors.fill: parent
-            source: root.shownArt
-            opacity: status === Image.Ready && !artSwap.running ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
-            asynchronous: true
-            fillMode: Image.PreserveAspectCrop
-            sourceSize { width: 272; height: 272 }
-        }
+        playing: root.player?.isPlaying ?? false
+        artUrl: root.player?.trackArtUrl ?? ""
     }
     Column {
-        anchors { left: art.right; leftMargin: 18; right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
+        anchors { left: ring.right; leftMargin: 18; right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
         spacing: 4
         Column {
             width: parent.width
@@ -82,7 +67,6 @@ Card {
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: Icons.previous; enabled: root.player?.canGoPrevious ?? false; onClicked: root.player.previous() }
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: root.player?.isPlaying ? Icons.pause : Icons.play; active: root.player !== null; enabled: root.player?.canTogglePlaying ?? false; onClicked: root.player.togglePlaying() }
             IconButton { size: 38; iconSize: 22; hoverScale: 1.08; icon: Icons.next; enabled: root.player?.canGoNext ?? false; onClicked: root.player.next() }
-            Visualizer { anchors.verticalCenter: parent.verticalCenter; playing: root.player?.isPlaying ?? false }
         }
         Item {
             width: parent.width
