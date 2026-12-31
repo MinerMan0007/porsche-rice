@@ -16,6 +16,7 @@ ShellRoot {
             required property ShellScreen modelData
             TopBar { screen: perScreen.modelData }
             LazyLoader { active: Config.showWidgets; DesktopWidgets { screen: perScreen.modelData } }
+            LazyLoader { active: Config.showWidgets; ThemeVisualWindow { screen: perScreen.modelData } }
         }
     }
 

@@ -1,6 +1,6 @@
 # Porsche Retrowave
 
-A Hyprland + Quickshell desktop for Arch Linux, built around the 1973 Porsche 911 Carrera RSR retrowave wallpaper. System values are shown on a five-dial cluster modelled on the classic 911 dashboard.
+A Hyprland + Quickshell desktop for Arch Linux, built around the 1973 Porsche 911 Carrera RSR retrowave wallpaper. System values are shown on a centrepiece that changes with the theme: a racing dashboard for Porsche RetroWave, a neon city for Night Harbor.
 
 ![Preview](docs/preview.png)
 
@@ -35,7 +35,7 @@ Weather comes from open-meteo.com, at most once every 30 minutes per city. To tu
 
 ### Themes
 
-A theme sets the shell, wallpaper, lock screen, window borders, kitty, Spotify and Dolphin (from its next start). Spotify needs `spotify-launcher` and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`. To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
+A theme sets the shell, wallpaper, lock screen, window borders, kitty, Spotify and Dolphin (from its next start). Spotify needs `spotify-launcher` and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`. To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. It uses the racing dashboard in its own colours; to give it another centrepiece, add it to `visuals` in `components/ThemeVisual.qml`. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
 
 ## Performance profiles
 

@@ -21,7 +21,8 @@ PanelWindow {
 
         Clock { x: 56; y: 78 }
         MusicPlayer { id: music; anchors { left: parent.left; leftMargin: 36; verticalCenter: cluster.verticalCenter } }
-        SystemMonitor { id: cluster; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 } }
+        // ThemeVisualWindow draws here; the cards line up with it.
+        Item { id: cluster; width: 930; height: 262; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 28 } }
         NetworkMonitor { anchors { right: parent.right; rightMargin: 36; verticalCenter: cluster.verticalCenter } }
     }
 }
