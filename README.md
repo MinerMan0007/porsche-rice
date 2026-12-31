@@ -1,45 +1,139 @@
+<div align="center">
+
 # Porsche Retrowave
 
-A Hyprland + Quickshell desktop for Arch Linux, built around the 1973 Porsche 911 Carrera RSR retrowave wallpaper. System values are shown on a centrepiece that changes with the theme: a racing dashboard for Porsche RetroWave, a neon city for Night Harbor.
+**A Hyprland + Quickshell desktop for Arch Linux with two worlds in one:<br>a neon racing dashboard and a living cyberpunk city.**
 
-![Preview](docs/preview.png)
+![Arch Linux](https://img.shields.io/badge/Arch_Linux-14141B?style=flat-square&logo=archlinux&logoColor=22D3F5)
+![Hyprland 0.57](https://img.shields.io/badge/Hyprland-0.57-14141B?style=flat-square&labelColor=14141B&color=FF3CAC)
+![Quickshell 0.3.2](https://img.shields.io/badge/Quickshell-0.3.2-14141B?style=flat-square&labelColor=14141B&color=9B5CFF)
 
-Written for Hyprland 0.57 (Lua configuration) and Quickshell 0.3.2.
+![Porsche RetroWave theme](docs/preview.png)
+
+[Install](#install) · [Themes](#themes) · [Shortcuts](#shortcuts) · [Customise](#customise) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+
+</div>
+
+## Features
+
+- **Two themes, two centrepieces.** Switching fades from one to the other without restarting the shell.
+- **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin and Spotify.
+- **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots and a live list of your shortcuts.
+- **Desktop widgets.** Clock, weather, music player with a visualizer, and a network monitor.
+- **Animated wallpaper** for each theme, from a video or an image.
+- **Works without a GPU.** A lighter profile is chosen automatically, for example in a virtual machine.
+- **Reversible.** The installer backs up the files it replaces and can restore them.
+
+## Themes
+
+### Porsche RetroWave
+
+The preview above. A curved digital rev counter shows the CPU load over a retrowave road that speeds up as the load rises. Memory, disk, load and a CPU trace sit on either side.
+
+### Night Harbor
+
+A holographic skyline on the water. Four towers light up floor by floor with disk, memory, CPU and load, and the waves follow the volume of your music.
+
+![Night Harbor theme](docs/preview-night-harbor.png)
+
+Where a CPU temperature sensor is found, both show the temperature instead of the load.
+
+Switch in the control center (`Super`+`A`) or in a terminal:
+
+```bash
+~/.local/bin/porsche-theme set night-harbor
+~/.local/bin/porsche-theme set porsche
+```
+
+The `porsche-*` commands are in `~/.local/bin`; add it to your `PATH` to leave that part out.
+
+Dolphin changes the next time it starts. Spotify needs `spotify-launcher`, and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`.
 
 ## Install
 
+You need Arch Linux and an AUR helper (`yay` or `paru`) for the animated wallpaper.
+
 ```bash
+git clone https://github.com/MinerMan0007/porsche-rice.git
+cd porsche-rice
 ./install.sh --dry-run   # see what will happen
 ./install.sh
 ```
 
-Then [install the wallpaper](docs/WALLPAPER.md), log out and log back in.
+Then:
 
-The installer replaces `hypr/hyprland.lua`, `hypr/hyprlock.conf`, `quickshell/` and `fastfetch/config.jsonc` after backing them up to `~/.local/share/porsche-rice/backups/`. It adds one `include` line to `kitty.conf` and masks dunst, because only one program can receive notifications.
+1. [Install the wallpapers](docs/WALLPAPER.md). They are not included; until then a gradient is shown.
+2. Log out and log back in.
 
-`./install.sh --uninstall` restores the files you had before the first install.
+| Option | |
+|---|---|
+| `--dry-run` | Show what would happen, change nothing |
+| `--no-packages` | Install the configuration only |
+| `--uninstall` | Restore the files you had before the first install |
+
+<details>
+<summary><b>What the installer changes</b></summary>
+
+- Replaces `hypr/hyprland.lua`, `hypr/hyprlock.conf`, `hypr/porsche/`, `quickshell/` and `fastfetch/config.jsonc` in `~/.config`, after backing them up to `~/.local/share/porsche-rice/backups/`.
+- Adds one `include` line to `kitty.conf`.
+- Puts the `porsche-*` commands in `~/.local/bin`.
+- Sets the colours and icons of Dolphin.
+- Masks dunst, because only one program can receive notifications.
+- Enables Bluetooth, audio and, if nothing else manages the network, NetworkManager.
+
+Packages stay installed after `--uninstall`.
+
+</details>
+
+## Shortcuts
+
+| Keys | Action |
+|---|---|
+| `Super` + `Space` | Launcher |
+| `Super` + `A` | Control center |
+| `Super` + `N` | Notifications |
+| `Super` + `Enter` | Terminal |
+| `Super` + `E` | Files |
+| `Super` + `C` | Close window |
+| `Super` + `L` | Lock screen |
+| `Super` + `W` | Animated wallpaper on/off |
+
+[All shortcuts](docs/KEYBINDS.md), or click the keyboard button in the bar.
 
 ## Customise
 
+These two files are never overwritten, so put your own changes there first:
+
+| File | For |
+|---|---|
+| `~/.config/hypr/local.lua` | Monitors, keyboard layout, any Hyprland override |
+| `~/.config/porsche-rice/wallpaper.conf` | Wallpaper of each theme |
+
+Installing again replaces these, after a backup:
+
 | What | Where |
 |---|---|
-| Monitors, keyboard layout, any Hyprland override | `~/.config/hypr/local.lua` (never overwritten) |
 | Terminal, workspaces, widgets, night light | `~/.config/quickshell/Config.qml` |
-| Wallpaper (video or image) | `~/.config/porsche-rice/wallpaper.conf` (never overwritten) |
-| Theme | Control center (`Super`+`A`), or `porsche-theme set <id>` |
 | Colours and radii | `~/.config/quickshell/themes/<id>.json`, then `porsche-theme apply` |
 | Fonts, animation speed | `~/.config/quickshell/styles/Theme.qml` |
-| Weather city | Click the weather in the bar |
 
-Weather comes from open-meteo.com, at most once every 30 minutes per city. To turn it off, empty `weatherCities` in `Config.qml` and delete `~/.local/share/porsche-rice/weather.json`.
+**Weather.** Click the weather in the bar to choose a city. Forecasts come from [open-meteo.com](https://open-meteo.com), at most once every 30 minutes per city. To turn it off, empty `weatherCities` in `Config.qml` and delete `~/.local/share/porsche-rice/weather.json`.
 
-### Themes
+<details>
+<summary><b>Add your own theme</b></summary>
 
-A theme sets the shell, wallpaper, lock screen, window borders, kitty, Spotify and Dolphin (from its next start). Spotify needs `spotify-launcher` and must be started from the menu or with `porsche-spotify`; undo with `porsche-spotify restore`. To add one, copy `config/quickshell/themes/night-harbor.json` to `<id>.json` (lowercase letters, digits and dashes), change it and run `./install.sh --no-packages`. It then appears in the control center. It uses the racing dashboard in its own colours; to give it another centrepiece, add it to `visuals` in `components/ThemeVisual.qml`. Give it a [wallpaper](docs/WALLPAPER.md); until then a gradient in its colours is shown.
+1. Copy `config/quickshell/themes/night-harbor.json` to `<id>.json` in the same folder (lowercase letters, digits and dashes) and change it.
+2. Run `./install.sh --no-packages`. The theme appears in the control center.
+3. Give it a [wallpaper](docs/WALLPAPER.md).
 
-## Performance profiles
+It uses the racing dashboard in its own colours. To give it another centrepiece, add it to `visuals` in `config/quickshell/components/ThemeVisual.qml`.
 
-Blur, shadows and transparency need a GPU. Without one, such as in a virtual machine, a lighter profile is chosen automatically: opaque panels, shorter animations and a 15 fps wallpaper.
+</details>
+
+<details>
+<summary><b>Performance profiles</b></summary>
+
+Blur, shadows and transparency need a GPU. Without one, a lighter profile is used: opaque panels, shorter animations, a 15 fps wallpaper and a centrepiece that moves only while the workspace is empty.
 
 To override it, set `profile` to `"full"` or `"lite"` in `Config.qml`, and set blur yourself in `local.lua`:
 
@@ -47,19 +141,30 @@ To override it, set `profile` to `"full"` or `"lite"` in `Config.qml`, and set b
 hl.config({ decoration = { blur = { enabled = true }, shadow = { enabled = true } } })
 ```
 
-## Layout
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```
+install.sh              installer and uninstaller
+packages.txt            repository packages; packages-aur.txt: mpvpaper only
+bin/                    porsche-shell, porsche-theme, porsche-wallpaper, porsche-spotify
 config/hypr/            hyprland.lua loads one file per concern from porsche/
 config/quickshell/
   shell.qml             entry point, shortcuts, IPC
-  Config.qml            your settings (QML type names must start with a capital)
-  components/           bar, widgets, panels and their building blocks
+  Config.qml            your settings
+  components/           bar, widgets, panels; RacingDash.qml and NeonCity.qml are the centrepieces
   services/             audio, battery, network, notifications, system values
   styles/               Theme.qml and Icons.qml
   themes/               one file per theme
-bin/                    porsche-wallpaper, porsche-shell, porsche-theme and porsche-spotify
-packages.txt            repository packages; packages-aur.txt: mpvpaper only
+docs/                   shortcuts, wallpapers, troubleshooting
 ```
 
-See also: [keyboard shortcuts](docs/KEYBINDS.md), [troubleshooting](docs/TROUBLESHOOTING.md).
+</details>
+
+## Credits
+
+Built with [Hyprland](https://hypr.land), [Quickshell](https://quickshell.org) and [mpvpaper](https://github.com/GhostNaN/mpvpaper). Wallpapers in the previews: [Porsche 911 Carrera RSR 1973 Retrowave](https://moewalls.com/vehicle/porsche-911-carrera-rsr-1973-retrowave-live-wallpaper/) and [Night Harbor](https://motionbgs.com/night-harbor-cyberpunk-2077).
+
+A fan project, not affiliated with Porsche AG or CD Projekt Red.
