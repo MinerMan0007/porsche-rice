@@ -6,7 +6,7 @@ chosen colours for Quickshell, hyprlock, kitty, Hyprland, Dolphin and Spotify to
 ~/.local/share/porsche-rice/theme/, which they all read at start, so the choice
 survives a reboot. `apply` rewrites those files for the current theme.
 """
-import json, os, re, subprocess, sys
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 home = Path.home()
@@ -177,6 +177,7 @@ elif args == ["apply"]:
     apply(load(name if (themes / f"{name}.json").is_file() else DEFAULT))
 elif len(args) == 2 and args[0] == "set":
     apply(load(args[1]))
+    time.sleep(0.45)   # until ThemeTransition.qml covers the screen
     sys.exit(subprocess.run([Path(__file__).resolve().with_name("porsche-wallpaper"), "refresh"]).returncode)
 else:
     sys.exit("Usage: porsche-theme {list|current|set ID|apply}")

@@ -16,7 +16,7 @@
 
 ## Features
 
-- **Two themes, two centrepieces.** Switching fades from one to the other without restarting the shell.
+- **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
 - **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin and Spotify.
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with a visualizer, and a network monitor.
@@ -28,11 +28,11 @@
 
 ### Porsche RetroWave
 
-The preview above. A curved digital rev counter shows the CPU load over a retrowave road that speeds up as the load rises. Memory, disk, load and a CPU trace sit on either side.
+The preview above. A curved digital rev counter shows the CPU load over a retrowave road that speeds up as the load rises. Memory, disk, load and a CPU trace sit on either side. Play music and the rev counter dances to it.
 
 ### Night Harbor
 
-A holographic skyline on the water. Four towers light up floor by floor with disk, memory, CPU and load, and the waves follow the volume of your music.
+A holographic skyline on the water. Four towers light up floor by floor with disk, memory, CPU and load, and the waves follow the volume of your music. The weather is the one outside: rain, snow, fog and lightning, with more lit windows at night.
 
 ![Night Harbor theme](docs/preview-night-harbor.png)
 

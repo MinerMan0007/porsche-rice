@@ -1,5 +1,5 @@
 // Night Harbor: a holographic skyline on the water. Four towers light up with the
-// system values; the waves follow the sound.
+// system values; the waves follow the sound, and the weather is the one outside.
 import QtQuick
 import QtQuick.Shapes
 import qs.styles
@@ -14,11 +14,16 @@ Item {
     function noise(n: real): real { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
     function edge(x: real): real { return Math.max(0, Math.min(1, Math.min(x, width - x) / 150)); }   // fades both ends
 
+    Connections {
+        target: root.scene
+        function onColorsChanged(): void { far.requestPaint(); near.requestPaint(); }
+        function onNightChanged(): void { near.requestPaint(); }
+    }
+
     // Haze and far skyline, painted once
     Canvas {
         id: far
         anchors.fill: parent
-        Connections { target: root.scene; function onColorsChanged(): void { far.requestPaint(); near.requestPaint(); } }
         onPaint: {
             const g = getContext("2d");
             g.reset();
@@ -85,7 +90,7 @@ Item {
                 for (let wy = top + 6, k = 0; wy < root.water - 5; wy += 7)
                     for (let wx = x + 5; wx < x + w - 5; wx += 6, k++) {
                         const n = root.noise(i * 31 + k);
-                        if (n < 0.58) continue;
+                        if (n < (root.scene.night ? 0.42 : 0.74)) continue;   // more lights at night
                         g.fillStyle = Theme.alpha(n > 0.93 ? root.c.secondary : root.c.primary, (0.2 + 0.5 * root.noise(k + i)) * a);
                         g.fillRect(wx, wy, 3, 2.5);
                     }
@@ -98,6 +103,8 @@ Item {
             }
         }
     }
+
+    CityWeather { anchors.fill: parent; scene: root.scene; ground: root.water }
 
     // A tower whose floors are the value, with its floating tag
     component Tower: Item {

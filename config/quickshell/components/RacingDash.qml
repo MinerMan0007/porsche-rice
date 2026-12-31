@@ -1,4 +1,5 @@
 // Porsche RetroWave: a curved digital rev counter over a road that moves with the CPU load.
+// Music makes the rev counter dance and the road glow; the lit part stays the CPU load.
 import QtQuick
 import QtQuick.Shapes
 import qs.styles
@@ -49,7 +50,7 @@ Item {
     Shape {
         x: root.width / 2 - 230; y: root.horizon - 70
         width: 460; height: 140
-        opacity: 0.55 + 0.12 * Math.sin(root.scene.time * 0.9) + 0.3 * root.scene.cpu
+        opacity: 0.55 + 0.12 * Math.sin(root.scene.time * 0.9) + 0.3 * root.scene.cpu + 0.4 * root.scene.audio
         ShapePath {
             strokeWidth: -1
             fillGradient: RadialGradient {
@@ -90,7 +91,7 @@ Item {
                 height: 1 + 1.2 * p
                 antialiasing: true
                 color: root.c.primary
-                opacity: Math.min(1, p * 8) * 0.55
+                opacity: Math.min(1, p * 8) * (0.5 + 0.5 * root.scene.audio)
             }
         }
         Rectangle {
@@ -115,7 +116,7 @@ Item {
             height: 1.5
             x: root.width / 2 + side * (120 + 250 * p) - width / 2
             y: 108 + (index * 5) % 8 * 3.4
-            opacity: Math.sin(p * Math.PI) * (0.25 + 0.6 * root.scene.cpu)
+            opacity: Math.sin(p * Math.PI) * Math.min(1, 0.25 + 0.6 * root.scene.cpu + 0.5 * root.scene.audio)
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: side < 0 ? 0 : 1; color: root.c.primary }
@@ -134,16 +135,18 @@ Item {
             readonly property bool on: index < root.lit
             readonly property color tone: p >= root.redline ? root.c.secondary
                 : Qt.tint(root.c.tertiary, Theme.alpha(root.c.primary, Math.min(1, p / 0.6)))
+            // 0..1, a different share of the beat for every segment
+            readonly property real dance: root.scene.audio * (0.5 + 0.5 * Math.sin(index * 0.9 + root.scene.time * 5) * Math.cos(index * 0.37 - root.scene.time * 3))
             x: root.arcX; y: root.arcY
             rotation: -root.arcSpan + 2 * root.arcSpan * p
             transformOrigin: Item.TopLeft
             Rectangle {
-                x: -4.5; y: -root.arcRadius
+                x: -4.5; y: -root.arcRadius - 9 * segment.dance
                 width: 9
-                height: 15 + 23 * segment.p
+                height: 15 + 23 * segment.p + 9 * segment.dance
                 radius: 2
                 antialiasing: true
-                color: segment.on ? segment.tone : Theme.alpha(segment.tone, 0.17)
+                color: segment.on ? segment.tone : Theme.alpha(segment.tone, 0.17 + 0.38 * segment.dance)
                 border.width: segment.index === root.lit - 1 ? 1.5 : 0
                 border.color: root.c.text
             }

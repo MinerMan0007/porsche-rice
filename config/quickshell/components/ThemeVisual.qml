@@ -15,7 +15,13 @@ Item {
     property real time: 0             // seconds
     property real distance: 0         // grows faster under CPU load
     property real cpu: SystemStats.cpu
+    readonly property bool music: Players.active?.isPlaying ?? false
     property real audio: 0            // 0..1, output level while something plays
+    property real loudest: 0          // since the last tick
+    property real reference: 0.1      // recent maximum, so quiet volumes still show
+    // Weather outside; without a forecast it is dry and the clock decides on night.
+    readonly property int weatherCode: Weather.data?.current.weather_code ?? 0
+    readonly property bool night: Weather.data ? Weather.data.current.is_day === 0 : Time.now.getHours() < 7 || Time.now.getHours() >= 19
     property var history: Array(40).fill(0)   // CPU, one value every 2 s
 
     readonly property bool hot: SystemStats.hasTemperature
@@ -60,7 +66,11 @@ Item {
             root.distance += dt * (0.25 + 1.6 * root.cpu);
             const gap = SystemStats.cpu - root.cpu;
             root.cpu = Math.abs(gap) < 0.002 ? SystemStats.cpu : root.cpu + gap * Math.min(1, dt * 4);
-            root.audio += ((peak.enabled ? Math.min(1, peak.peak * 1.4) : 0) - root.audio) * Math.min(1, dt * 5);
+            // Rises at once and falls slowly, like a level meter.
+            root.reference = Math.max(0.02, root.loudest, root.reference * (1 - 0.15 * dt));
+            const level = meter.enabled && root.loudest > 0.001 ? Math.pow(root.loudest / root.reference, 1.6) : 0;
+            root.loudest = 0;
+            root.audio = level > root.audio ? level : Math.max(level, root.audio - dt * 1.8);
         }
     }
     Connections {
@@ -73,8 +83,9 @@ Item {
         onTriggered: root.history = [...root.history.slice(1), SystemStats.cpu]
     }
     PwNodePeakMonitor {
-        id: peak
+        id: meter
         node: Audio.sink
-        enabled: root.running && root.colors.id === "night-harbor" && (Players.active?.isPlaying ?? false)
+        enabled: root.running && root.music
+        onPeakChanged: root.loudest = Math.max(root.loudest, peak)
     }
 }
