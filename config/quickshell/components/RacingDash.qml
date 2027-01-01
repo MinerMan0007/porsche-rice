@@ -3,6 +3,7 @@
 // The weather on the road is the one outside.
 import QtQuick
 import QtQuick.Shapes
+import qs
 import qs.styles
 import qs.services
 
@@ -23,14 +24,41 @@ Item {
     readonly property real arcSpan: 21          // degrees to each side
     readonly property real horizon: 140
 
+    // Red zone: begins above the red line and ends a little below it, so that a load
+    // near the line does not make it flicker.
+    property bool hot: false
+    function judge(): void { if (scene.cpu > redline) hot = true; else if (scene.cpu < 0.75) hot = false; }
+    Component.onCompleted: judge()
+    Connections { target: root.scene; function onCpuChanged(): void { root.judge(); } }
+    property real heat: hot ? 1 : 0
+    Behavior on heat { NumberAnimation { duration: Theme.slow } }
+    // One calm pulse per second. Both stand still with the scene's clock.
+    readonly property real pulse: heat * (0.6 + 0.4 * Math.sin(scene.time * 2 * Math.PI))
+    readonly property bool shaking: heat > 0 && scene.running && !Config.reducedMotion
+    transform: Translate {   // at most 2 px from its place
+        x: root.shaking ? 1.6 * root.heat * Math.sin(root.scene.time * 41) : 0
+        y: root.shaking ? 1.1 * root.heat * Math.sin(root.scene.time * 29 + 1) : 0
+    }
+
     // Binnacle
+    component Hood: ShapePath {
+        id: hood
+        readonly property real r: root.arcRadius + 15
+        readonly property real a: 22.6 * Math.PI / 180
+        fillColor: "transparent"
+        joinStyle: ShapePath.RoundJoin
+        startX: root.arcX - r * Math.sin(a); startY: root.arcY - r * Math.cos(a)
+        PathAngleArc { centerX: root.arcX; centerY: root.arcY; radiusX: hood.r; radiusY: hood.r; startAngle: 270 - 22.6; sweepAngle: 45.2; moveToStart: false }
+        PathLine { x: root.width - 4; y: 222 }
+        PathQuad { x: root.width - 36; y: 254; controlX: root.width - 2; controlY: 254 }
+        PathLine { x: 36; y: 254 }
+        PathQuad { x: 4; y: 222; controlX: 2; controlY: 254 }
+        PathLine { x: root.arcX - hood.r * Math.sin(hood.a); y: root.arcY - hood.r * Math.cos(hood.a) }
+    }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            id: hood
-            readonly property real r: root.arcRadius + 15
-            readonly property real a: 22.6 * Math.PI / 180
+        Hood {
             strokeWidth: 1.5
             strokeColor: Theme.alpha(root.c.primary, 0.45)
             fillGradient: LinearGradient {
@@ -38,15 +66,15 @@ Item {
                 GradientStop { position: 0; color: Qt.tint(Theme.alpha(root.c.background, 0.93), Theme.alpha(root.c.tertiary, 0.10)) }
                 GradientStop { position: 1; color: Theme.alpha(root.c.background, 0.86) }
             }
-            joinStyle: ShapePath.RoundJoin
-            startX: root.arcX - r * Math.sin(a); startY: root.arcY - r * Math.cos(a)
-            PathAngleArc { centerX: root.arcX; centerY: root.arcY; radiusX: hood.r; radiusY: hood.r; startAngle: 270 - 22.6; sweepAngle: 45.2; moveToStart: false }
-            PathLine { x: root.width - 4; y: 222 }
-            PathQuad { x: root.width - 36; y: 254; controlX: root.width - 2; controlY: 254 }
-            PathLine { x: 36; y: 254 }
-            PathQuad { x: 4; y: 222; controlX: 2; controlY: 254 }
-            PathLine { x: root.arcX - hood.r * Math.sin(hood.a); y: root.arcY - hood.r * Math.cos(hood.a) }
         }
+    }
+    Shape {   // the edge in the red zone; its light is left out without a GPU
+        anchors.fill: parent
+        visible: root.heat > 0
+        opacity: root.pulse
+        preferredRendererType: Shape.CurveRenderer
+        Hood { strokeWidth: 2.5; strokeColor: root.c.secondary }
+        Hood { strokeWidth: Config.lite ? -1 : 7; strokeColor: Theme.alpha(root.c.secondary, 0.35) }
     }
 
     // Glow on the horizon, breathing slowly
