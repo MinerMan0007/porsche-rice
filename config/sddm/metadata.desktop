@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Porsche Rice
+Description=Sign-in screen in the style of the desktop theme
+Author=MinerMan0007
+Type=sddm-theme
+Version=1.0
+Website=https://github.com/MinerMan0007/porsche-rice
+MainScript=Main.qml
+ConfigFile=data/theme.conf
+Theme-Id=porsche-rice
+Theme-API=2.0
+QtVersion=6

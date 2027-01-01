@@ -18,6 +18,7 @@
 
 - **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
 - **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin, Firefox and Spotify.
+- **A sign-in screen to match.** SDDM shows the clock and the centrepiece where the desktop has them. Each key raises the revs or lights more floors.
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots, a system tray and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with the cover in a ring that moves to the beat, and a network monitor.
 - **A farewell.** Restart and shut down play a short scene in the style of the theme: the lights of a race start, or a city going dark. `Esc` cancels it.
@@ -53,6 +54,34 @@ Dolphin changes the next time it starts. Spotify needs `spotify-launcher`, and m
 
 An open Firefox follows within a few seconds. This needs `porsche-firefox live`, which the installer runs; it asks for your password to add two small files to `/usr/lib/firefox`. Without it, Firefox shows a new theme the next time it starts, or after `porsche-firefox restart`, which reopens your tabs (private windows and half-written forms are lost). Websites keep their own colours. Undo with `porsche-firefox restore`. Firefox from Flatpak or Snap is not supported.
 
+### Sign-in screen
+
+If SDDM is installed, the installer gives it the look of the current theme, and it follows when you switch. Type and the rev counter climbs, or the towers light up; a wrong password sends the revs to zero or turns the lights off.
+
+Choose the user, session and keyboard layout with the mouse, or with `Tab`, the arrow keys and `Enter`. Restart and shut down need a second press. Only the main monitor shows the controls.
+
+```bash
+~/.local/bin/porsche-login preview               # try it in a window
+~/.local/bin/porsche-login preview night-harbor
+~/.local/bin/porsche-login setup                 # install it
+~/.local/bin/porsche-login restore               # bring back the one from before
+```
+
+The theme belongs to root; only its colours and wallpaper, in `/var/lib/porsche-rice`, belong to you. That is why switching themes does not ask for a password. Cannot sign in? See [Troubleshooting](docs/TROUBLESHOOTING.md).
+
+### Boot menu
+
+Optional, for computers that start with GRUB. The wallpaper, colours and name of the current theme, with a ring of lights that counts down:
+
+```bash
+~/.local/bin/porsche-login boot      # asks for your password
+~/.local/bin/porsche-login restore   # takes out both the sign-in screen and the boot menu
+```
+
+The pictures are drawn when you run it, for the size of your screen, so run it again after switching themes. Only one marked block is added to `/etc/default/grub`. The new menu is made in a temporary place first: if an entry would go missing, such as Windows, nothing changes and you are told why. The old menu is kept in `/boot/grub/grub.cfg.porsche-rice.bak`.
+
+If GRUB is not installed, the command says so and does nothing. Other boot loaders, such as systemd-boot, are not supported.
+
 ## Install
 
 You need Arch Linux and an AUR helper (`yay` or `paru`) for the animated wallpaper.
@@ -83,6 +112,8 @@ Then:
 - Puts the `porsche-*` commands in `~/.local/bin`.
 - Sets the colours and icons of Dolphin.
 - Adds a stylesheet to your default Firefox profile; bookmarks and extensions are not touched. Two files in `/usr/lib/firefox` let it change colours while open.
+- If SDDM is installed, adds a theme to `/usr/share/sddm/themes` and chooses it in `/etc/sddm.conf.d/zz-porsche-rice.conf`. A `Current=` line in `/etc/sddm.conf` is changed too, and its old value kept for `--uninstall`.
+- Leaves the boot menu alone, unless you run `porsche-login boot` yourself.
 - Masks dunst, because only one program can receive notifications.
 - Enables Bluetooth, audio and, if nothing else manages the network, NetworkManager.
 
@@ -170,9 +201,10 @@ For the shell alone, set `motion` to `"reduced"` in `Config.qml`.
 ```
 install.sh              installer and uninstaller
 packages.txt            repository packages; packages-aur.txt: mpvpaper only
-bin/                    porsche-shell, porsche-theme, porsche-wallpaper, porsche-spotify, porsche-firefox
+bin/                    porsche-shell, porsche-theme, porsche-wallpaper, porsche-spotify, porsche-firefox, porsche-login
 config/hypr/            hyprland.lua loads one file per concern from porsche/
 config/firefox/         styles for the browser and its own pages
+config/sddm/            sign-in screen
 config/quickshell/
   shell.qml             entry point, shortcuts, IPC
   Config.qml            your settings

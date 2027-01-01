@@ -72,6 +72,7 @@ prepare() {
     rm -f "$data/wallpaper-lite.mp4"
     mv "$tmp"/* "$data/"
     echo "$stamp" >"$data/prepared"
+    "$(dirname -- "$(realpath -- "$0")")/porsche-login" sync || true   # the sign-in screen shows this still too
 }
 
 # What to play. Without a GPU, prefer the lighter copy.
