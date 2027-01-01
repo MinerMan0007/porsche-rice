@@ -134,10 +134,8 @@ PanelWindow {
             spacing: 14
             Tray { id: tray; anchors.verticalCenter: parent.verticalCenter }
             Divider { visible: tray.visible }
-            Stat { icon: Icons.cpu; value: Math.round(SystemStats.cpu * 100) + "%"; hot: SystemStats.cpu > 0.85 }
-            Stat { icon: Icons.memory; value: Math.round(SystemStats.memory * 100) + "%"; hot: SystemStats.memory > 0.85 }
             Stat { visible: SystemStats.hasTemperature; icon: Icons.temperature; value: Math.round(SystemStats.temperature) + "°"; hot: SystemStats.temperature > 80 }
-            Divider {}
+            Divider { visible: SystemStats.hasTemperature }
             Stat { icon: Network.icon; value: Network.label; hot: !Network.connected }
             Stat {
                 visible: Audio.available
