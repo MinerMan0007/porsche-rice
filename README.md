@@ -69,6 +69,19 @@ Choose the user, session and keyboard layout with the mouse, or with `Tab`, the 
 
 The theme belongs to root; only its colours and wallpaper, in `/var/lib/porsche-rice`, belong to you. That is why switching themes does not ask for a password. Cannot sign in? See [Troubleshooting](docs/TROUBLESHOOTING.md).
 
+### Boot menu
+
+Optional, for computers that start with GRUB. The wallpaper, colours and name of the current theme, with a ring of lights that counts down:
+
+```bash
+~/.local/bin/porsche-login boot      # asks for your password
+~/.local/bin/porsche-login restore   # takes out both the sign-in screen and the boot menu
+```
+
+The pictures are drawn when you run it, for the size of your screen, so run it again after switching themes. Only one marked block is added to `/etc/default/grub`. The new menu is made in a temporary place first: if an entry would go missing, such as Windows, nothing changes and you are told why. The old menu is kept in `/boot/grub/grub.cfg.porsche-rice.bak`.
+
+If GRUB is not installed, the command says so and does nothing. Other boot loaders, such as systemd-boot, are not supported.
+
 ## Install
 
 You need Arch Linux and an AUR helper (`yay` or `paru`) for the animated wallpaper.
@@ -100,6 +113,7 @@ Then:
 - Sets the colours and icons of Dolphin.
 - Adds a stylesheet to your default Firefox profile; bookmarks and extensions are not touched. Two files in `/usr/lib/firefox` let it change colours while open.
 - If SDDM is installed, adds a theme to `/usr/share/sddm/themes` and chooses it in `/etc/sddm.conf.d/zz-porsche-rice.conf`. A `Current=` line in `/etc/sddm.conf` is changed too, and its old value kept for `--uninstall`.
+- Leaves the boot menu alone, unless you run `porsche-login boot` yourself.
 - Masks dunst, because only one program can receive notifications.
 - Enables Bluetooth, audio and, if nothing else manages the network, NetworkManager.
 

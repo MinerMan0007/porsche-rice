@@ -31,4 +31,8 @@ The first command brings back the sign-in screen from before, the second shows i
 
 **The sign-in screen has other proportions than the desktop.** SDDM chooses its own resolution, in a virtual machine often 1024x768. Everything scales with it.
 
+**The boot menu looks wrong or has text only.** Entries still work: choose with the arrow keys and `Enter`. If the sizes are off, GRUB uses another resolution than expected. Set it in `/etc/default/grub`, for example `GRUB_GFXMODE=1920x1080,auto`, and run `porsche-login boot` again. `porsche-login restore` brings back the old menu.
+
+**`porsche-login boot` says an entry would be missing.** The menu in use has an entry that GRUB no longer makes by itself, often Windows. For Windows, install `os-prober`, set `GRUB_DISABLE_OS_PROBER=false` in `/etc/default/grub`, and try again.
+
 **Undo everything.** `./install.sh --uninstall`, then log out.

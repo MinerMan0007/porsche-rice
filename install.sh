@@ -44,7 +44,7 @@ if ((uninstall)); then
     info "Restoring $last"
     if [[ -x $bin/porsche-spotify ]]; then run "$bin/porsche-spotify" restore || warn "Spotify keeps its theme. Close it, then run: $root/bin/porsche-spotify restore"; fi
     if [[ -x $bin/porsche-firefox ]]; then run "$bin/porsche-firefox" restore || true; fi
-    if [[ -x $bin/porsche-login ]]; then run "$bin/porsche-login" restore || warn "The sign-in screen stays. Run: $root/bin/porsche-login restore"; fi
+    if [[ -x $bin/porsche-login ]]; then run "$bin/porsche-login" restore || warn "The sign-in screen or boot menu keeps its look. Run: $root/bin/porsche-login restore"; fi
     # Current files are moved aside, not deleted.
     for t in "${targets[@]}" "$conf/kitty/kitty.conf"; do
         rel=${t#"$HOME"/}
@@ -218,3 +218,6 @@ cat <<'T'
            ~/.local/bin/porsche-wallpaper set ~/Downloads/<file>.mp4
       2. Log out and back in.
 T
+if [[ -f /etc/default/grub ]] && command -v grub-mkconfig >/dev/null; then
+    echo "    Optional: the same look for the GRUB menu: ~/.local/bin/porsche-login boot"
+fi

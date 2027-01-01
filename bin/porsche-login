@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""The sign-in screen in the style of the desktop theme: setup | sync | preview [THEME] | restore
+"""Sign-in screen and boot menu in the style of the desktop theme: setup | boot | sync | preview [THEME] | restore
 
   setup    install the SDDM theme and choose it; asks for your password
-  sync     give it the colours and wallpaper of a new theme (porsche-theme does this)
-  preview  show it in a window, for the current theme or another one
-  restore  take it out again and bring back the settings from before
+  boot     install the same look for the GRUB menu; run it again after changing the theme
+  sync     give the sign-in screen the colours and wallpaper of a new theme (porsche-theme does this)
+  preview  show the sign-in screen in a window, for the current theme or another one
+  restore  take both out again, SDDM first, and bring back the settings from before
 
 The theme itself belongs to root. Its colours and wallpaper are in /var/lib/porsche-rice,
 which belongs to you, so changing the desktop theme never asks for a password.
-Nothing here restarts SDDM: changes show the next time you log out.
+Nothing here restarts SDDM or the computer: changes show the next time you log out.
 """
-import json, os, re, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, struct, subprocess, sys, tempfile, time, zlib
+from collections import Counter
 from pathlib import Path
 
 home = Path.home()
@@ -25,6 +27,12 @@ CHOICE = Path("/etc/sddm.conf.d/zz-porsche-rice.conf")
 MAIN = Path("/etc/sddm.conf")             # read after sddm.conf.d, so its Current= would win
 BEFORE, CREATED = "# before: ", "# sddm.conf.d did not exist\n"
 CURRENT = re.compile(r"[ \t]*Current[ \t]*=")
+
+GRUB = Path("/etc/default/grub")
+MENU = Path("/boot/grub/grub.cfg")
+MENU_THEME = Path("/boot/grub/themes") / NAME
+BACKUP = ".porsche-rice.bak"
+START, END = "# porsche-rice: start\n", "# porsche-rice: end\n"
 
 
 def sudo(*command, **options):
@@ -208,19 +216,383 @@ def restore_sddm():
         print("The sign-in screen is as it was before. It shows the next time you log out.")
 
 
+# --- GRUB ---------------------------------------------------------------------
+# The pictures are drawn here from the colours of the theme, at the size of the screen.
+
+def rgb(color):
+    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def mix(a, b, p):
+    return tuple(x + (y - x) * p for x, y in zip(a, b))
+
+
+def png(path, width, height, pixel):
+    """Write an RGBA picture; pixel(x, y) gives (r, g, b) and the opacity, 0..1."""
+    rows = bytearray()
+    for y in range(height):
+        rows.append(0)
+        for x in range(width):
+            color, alpha = pixel(x, y)
+            rows += bytes(max(0, min(255, round(v))) for v in (*color, alpha * 255))
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b""))
+
+
+def box(folder, name, width, height, radius, pixel):
+    """A stretchable box for GRUB: nine pictures, cut from one drawing."""
+    r, across, down = radius, width - 2 * radius, height - 2 * radius
+    for part, x0, y0, w, h in (("nw", 0, 0, r, r), ("n", r, 0, across, r), ("ne", width - r, 0, r, r),
+                               ("w", 0, r, r, down), ("c", r, r, across, down), ("e", width - r, r, r, down),
+                               ("sw", 0, height - r, r, r), ("s", r, height - r, across, r), ("se", width - r, height - r, r, r)):
+        png(folder / f"{name}_{part}.png", w, h, lambda x, y: pixel(x + x0, y + y0))
+
+
+def rounded(width, height, radius, fill, border, line=1.2):
+    """The pixels of a rounded box. fill(x) and border are ((r, g, b), opacity)."""
+    def pixel(x, y):
+        dx = max(radius - x - 0.5, x + 0.5 - (width - radius), 0)
+        dy = max(radius - y - 0.5, y + 0.5 - (height - radius), 0)
+        inside = radius - (dx * dx + dy * dy) ** 0.5 if dx and dy else min(x + 0.5, width - x - 0.5, y + 0.5, height - y - 0.5)
+        cover = max(0, min(1, inside + 0.5))
+        edge = max(0, min(1, line - inside + 0.5))
+        (c0, a0), (c1, a1) = fill(x), border
+        alpha = a0 + (a1 - a0) * edge
+        return mix(c0, c1, edge), alpha * cover
+    return pixel
+
+
+def ffmpeg(*arguments, **options):
+    return subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", *map(str, arguments)], check=True, capture_output=True, **options).stdout
+
+
+def screen_size():
+    """The size GRUB will use: the one it is told to, else that of the console."""
+    text = re.search(r"^[ \t]*GRUB_GFXMODE=[\"']?(\d+)x(\d+)", read(GRUB) or "", re.M)
+    try:
+        size = text.groups() if text else Path("/sys/class/graphics/fb0/virtual_size").read_text().split(",")
+        width, height = map(int, size)
+    except (OSError, ValueError):
+        return 1024, 768
+    return (width, height) if 640 <= width <= 7680 and 480 <= height <= 4320 else (1024, 768)
+
+
+def draw(folder, t, width, height):
+    """The GRUB theme: theme.txt, pictures and fonts."""
+    c = {k: rgb(v) for k, v in t["colors"].items()}
+    scale = max(0.68, height / 1080)
+    px = lambda v: max(1, round(v * scale))
+    (folder / "icons").mkdir(parents=True)
+
+    # Wallpaper, darker on the left where the text is
+    picture, dark = still(t), "0x" + t["colors"]["background"][1:]
+    inputs = ["-i", picture] if picture.is_file() else ["-f", "lavfi", "-i", f"gradients=s={width}x{height}:c0={dark}:c1=0x{t['colors']['tertiary'][1:]}:x0=0:y0=0:x1=0:y1={height * 5 // 3}:d=1"]
+    shade = f"color={dark}:s={width}x{height}:d=1,format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*(0.28+0.66*pow(max(0,1-X/W/0.72),0.8))'"
+    ffmpeg(*inputs, "-f", "lavfi", "-i", shade, "-filter_complex",
+           f"[0]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},format=rgba[a];[a][1]overlay=format=auto,format=rgb24",
+           "-frames:v", 1, "-update", 1, folder / "background.png")
+
+    # Fonts. The names in theme.txt are the ones grub-mkfont gives: family, style, size.
+    fonts = Path("/usr/share/fonts/TTF")
+    title, item, small = px(43), max(14, px(20)), max(12, px(16))
+    for style, size in (("Bold", title), ("Bold", item), ("Regular", item), ("Regular", small)):
+        subprocess.run(["grub-mkfont", "-n", "Rice", "-s", str(size), "-r", "0x20-0x24f,0x370-0x4ff,0x2010-0x2026,0x2190-0x2193",
+                        "-o", folder / f"rice-{style.lower()}-{size}.pf2", fonts / f"JetBrainsMonoNerdFont-{style}.ttf"], check=True, capture_output=True)
+
+    # Rows. Other rows get an empty box of the same size, or GRUB spaces them unevenly.
+    # It leaves the edges of a box out of the distance between rows, so item_spacing has them.
+    left = px(84)
+    row, corner = px(58), px(13)
+    wide = min(max(px(640), 560), width - 2 * left)
+    box(folder, "select", wide, row, corner, rounded(wide, row, corner, lambda x: (mix(c["secondary"], c["tertiary"], x / wide), 0.62 * (1 - x / wide) + 0.12), (c["primary"], 0.85)))
+    box(folder, "item", 3 * corner, row, corner, lambda x, y: (c["background"], 0))
+    box(folder, "terminal", 3 * corner, 3 * corner, corner, rounded(3 * corner, 3 * corner, corner, lambda x: (c["background"], 0.94), (c["primary"], 0.5)))
+    png(folder / "thumb_c.png", 1, 1, lambda x, y: (c["primary"], 0.8))
+    png(folder / "track_c.png", 1, 1, lambda x, y: (c["text"], 0.1))
+    png(folder / "line.png", px(64), px(4), lambda x, y: (mix(c["secondary"], c["primary"], x / px(64)), 1))
+
+    # Icons from the Nerd Font. drawtext cuts a wide glyph to its narrow cell; the two
+    # no-break spaces after it make room.
+    icon = px(26)
+    for name, glyph in (("arch", "\uf303"), ("windows", "\uf17a")):
+        (folder / "glyph.txt").write_text(glyph + "\u00a0\u00a0")
+        big = icon * 4
+        mask = ffmpeg("-f", "lavfi", "-i", f"color=black:s={big}x{big}:d=1", "-vf",
+                      f"drawtext=fontfile={fonts}/JetBrainsMonoNerdFont-Regular.ttf:textfile={folder}/glyph.txt:fontsize={big * 0.98:.0f}:fontcolor=white:x=0:y=(h-text_h)/2,format=gray",
+                      "-frames:v", 1, "-f", "rawvideo", "-")
+        # Centre what was drawn, whatever the font's own margins are.
+        ys = [y for y in range(big) if any(mask[y * big:(y + 1) * big])]
+        xs = [x for x in range(big) if any(mask[x::big])]
+        if not ys:
+            sys.exit(f"The font has no icon for {name}.")
+        x0, y0 = (xs[0] + xs[-1] + 1 - big) // 2, (ys[0] + ys[-1] + 1 - big) // 2
+        def pixel(x, y):
+            total = 0
+            for j in range(y * 4 + y0, y * 4 + y0 + 4):
+                for i in range(x * 4 + x0, x * 4 + x0 + 4):
+                    total += mask[j * big + i] if 0 <= i < big and 0 <= j < big else 0
+            return c["text"], total / 16 / 255
+        png(folder / f"icons/{name}.png", icon, icon, pixel)
+    (folder / "glyph.txt").unlink()
+
+    # Countdown: a ring of lights that go out; the grey ones below stay.
+    ring, dot, lights = px(104), px(9), 32
+    def light(color, alpha):
+        return lambda x, y: (color, alpha * max(0, min(1, dot / 2 - ((x + 0.5 - dot / 2) ** 2 + (y + 0.5 - dot / 2) ** 2) ** 0.5 + 0.5)))
+    png(folder / "light.png", dot, dot, light(c["primary"], 1))
+    png(folder / "light_off.png", dot, dot, light(c["hover"], 1))
+    png(folder / "empty.png", 1, 1, lambda x, y: (c["background"], 0))
+
+    color = t["colors"]
+    timer = f"""	left = {px(96)}
+	top = 100%-{px(170)}
+	width = {ring}
+	height = {ring}
+"""
+    def circle(tick, disappear, name):
+        # GRUB needs the quotes around a value with a space in it.
+        return f"""+ circular_progress {{
+	id = "{name}"
+{timer}	center_bitmap = "empty.png"
+	tick_bitmap = "{tick}"
+	num_ticks = {lights}
+	ticks_disappear = {disappear}
+	start_angle = "-90 deg"
+}}"""
+    (folder / "theme.txt").write_text(f"""# Written by porsche-login from the theme {t['name']!r}, for {width}x{height}.
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "{color['background']}"
+message-font: "Rice Regular {small}"
+message-color: "{color['text']}"
+message-bg-color: "{color['background']}"
+terminal-font: "Rice Regular {small}"
+terminal-box: "terminal_*.png"
+terminal-left: "8%"
+terminal-top: "10%"
+terminal-width: "84%"
+terminal-height: "80%"
+terminal-border: "0"
+
++ image {{
+	left = {px(96)}
+	top = 17%
+	file = "line.png"
+}}
++ label {{
+	left = {px(96)}
+	top = 17%+{px(14)}
+	width = 90%
+	text = "{re.sub(r'[^ -~]|["\\\\%@]', '', t['name'])}"
+	font = "Rice Bold {title}"
+	color = "{color['text']}"
+}}
++ label {{
+	left = {px(96)}
+	top = 17%+{px(80)}
+	width = 90%
+	text = "Choose what to start"
+	font = "Rice Regular {small}"
+	color = "{color['text']}"
+}}
++ boot_menu {{
+	left = {left}
+	top = 34%
+	width = {wide}
+	height = 47%
+	item_font = "Rice Regular {item}"
+	selected_item_font = "Rice Bold {item}"
+	item_color = "{color['text']}"
+	selected_item_color = "{color['text']}"
+	item_pixmap_style = "item_*.png"
+	selected_item_pixmap_style = "select_*.png"
+	item_height = {row - 2 * corner}
+	item_padding = 0
+	item_spacing = {2 * corner + px(2)}
+	icon_width = {icon}
+	icon_height = {icon}
+	item_icon_space = {px(20)}
+	scrollbar = true
+	scrollbar_slice = "center"
+	scrollbar_left_pad = {px(8)}
+	scrollbar_width = {px(5)}
+	scrollbar_thumb = "thumb_*.png"
+	scrollbar_frame = "track_*.png"
+}}
+{circle("light_off.png", "false", "__timeout__")}
+{circle("light.png", "true", "__timeout__")}
++ label {{
+	id = "__timeout__"
+	left = {px(96)}
+	top = 100%-{px(170) - (ring - round(title * 1.32)) // 2}
+	width = {ring}
+	align = "center"
+	text = "%d"
+	font = "Rice Bold {title}"
+	color = "{color['text']}"
+}}
++ label {{
+	left = 40%
+	top = 100%-{px(80)}
+	width = 60%-{px(60)}
+	align = "right"
+	text = "Enter  start     E  edit     C  console"
+	font = "Rice Regular {small}"
+	color = "{color['text']}"
+}}
+""")
+    for f in [folder, *folder.rglob("*")]:
+        f.chmod(0o755 if f.is_dir() else 0o644)
+
+
+def without_block(text):
+    return re.sub(re.escape(START) + ".*?" + re.escape(END), "", text, flags=re.S)
+
+
+def entries(menu):
+    """Every entry of a grub.cfg by its id, which does not depend on the language, else by its title."""
+    found = Counter()
+    for line in menu.splitlines():
+        m = re.match(r"""\s*(?:menuentry|submenu)\s+(?:'((?:[^']|'\\'')*)'|"([^"]*)"|(\S+))""", line)
+        if m:
+            name = re.search(r"(?:\$menuentry_id_option|--id)[ =]+['\"]?([^'\"\s{]+)", line)
+            found[name[1] if name else next(g for g in m.groups() if g is not None)] += 1
+    return found
+
+
+def make_menu(old):
+    """A new grub.cfg as text, without touching the real one. Raises ValueError with the reason."""
+    made = subprocess.run(["sudo", "grub-mkconfig"], capture_output=True, text=True)
+    if made.returncode:
+        raise ValueError("grub-mkconfig failed:\n" + "\n".join(made.stderr.strip().splitlines()[-4:]))
+    with tempfile.NamedTemporaryFile("w") as tmp:
+        tmp.write(made.stdout)
+        tmp.flush()
+        test = subprocess.run(["grub-script-check", tmp.name], capture_output=True, text=True)
+    if test.returncode:
+        raise ValueError("the new menu has an error:\n" + test.stderr.strip())
+    lost = entries(old) - entries(made.stdout)
+    if lost or not entries(made.stdout):
+        raise ValueError("these entries would be missing from the new menu: " + ", ".join(lost) + "\n"
+                         "If they are no longer needed, run `sudo grub-mkconfig -o /boot/grub/grub.cfg` yourself first." if lost else "the new menu would be empty.")
+    return made.stdout
+
+
+def install_menu(text):
+    """Replace grub.cfg in one step."""
+    new = f"{MENU}.porsche-rice.new"
+    with tempfile.NamedTemporaryFile("w") as tmp:   # readable by you and root only, as it may hold a password hash
+        tmp.write(text)
+        tmp.flush()
+        sudo("cp", tmp.name, new)
+    sudo("chmod", f"--reference={MENU}", new)
+    sudo("mv", "-f", new, MENU)
+
+
+def exists(path):
+    return subprocess.run(["sudo", "test", "-e", path]).returncode == 0
+
+
+def boot():
+    missing = [c for c in ("grub-mkconfig", "grub-mkfont", "grub-script-check", "ffmpeg") if not shutil.which(c)]
+    settings = read(GRUB)
+    menu = read(MENU) if settings is not None and not missing else None
+    if menu is None:
+        sys.exit(f"GRUB does not start this computer, or is not complete (missing: {', '.join(missing) or GRUB if settings is None else MENU}). Nothing was changed.")
+    terminal = subprocess.run(["bash", "-c", f'. {GRUB}; echo "${{GRUB_TERMINAL:-$GRUB_TERMINAL_OUTPUT}}"'], capture_output=True, text=True).stdout
+    if "serial" in terminal:
+        sys.exit("GRUB uses a serial console here, which cannot show pictures. Nothing was changed.")
+
+    first = START not in settings
+    plain = without_block(settings)
+    block = f'{START}GRUB_THEME="{MENU_THEME}/theme.txt"\nGRUB_TERMINAL_OUTPUT="gfxterm"\n'
+    if re.search(r"^[ \t]*GRUB_TERMINAL=", plain, re.M):
+        block += 'GRUB_TERMINAL=""\n'   # it would win over the line above
+    new = plain + ("" if plain.endswith("\n") or not plain else "\n") + block + END
+
+    t, (width, height) = theme(), screen_size()
+    aside = f"{MENU_THEME}.old"
+    with tempfile.TemporaryDirectory() as tmp:
+        print(f"Drawing {t['name']} for {width}x{height}...")
+        draw(Path(tmp) / NAME, t, width, height)
+        if first:
+            sudo("cp", "-p", GRUB, f"{GRUB}{BACKUP}")
+            sudo("cp", MENU, f"{MENU}{BACKUP}")
+        had = exists(MENU_THEME)
+        try:
+            sudo("rm", "-rf", aside)
+            sudo("mkdir", "-p", MENU_THEME.parent)
+            if had:
+                sudo("mv", MENU_THEME, aside)
+            sudo("cp", "-r", Path(tmp) / NAME, MENU_THEME.parent)
+            write(GRUB, new)
+            print("Making the new menu...")
+            made = make_menu(menu)
+            if f"themes/{NAME}/theme.txt" not in made:
+                raise ValueError("another setting chooses a different theme, perhaps in /etc/default/grub.d.")
+            install_menu(made)
+        except BaseException as e:   # also Ctrl+C: put everything back
+            write(GRUB, settings)
+            sudo("rm", "-rf", MENU_THEME, f"{MENU}.porsche-rice.new")
+            if had:
+                sudo("mv", aside, MENU_THEME)
+            if first:
+                sudo("rm", "-f", f"{GRUB}{BACKUP}", f"{MENU}{BACKUP}")
+                sudo("rmdir", "--ignore-fail-on-non-empty", MENU_THEME.parent)
+            if isinstance(e, ValueError):
+                sys.exit(f"The boot menu was not changed: {e}")
+            raise
+        sudo("rm", "-rf", aside)
+    print(f"The boot menu is installed. You will see it the next time the computer starts.\nThe old one is kept in {MENU}{BACKUP}")
+
+
+def restore_grub():
+    settings = read(GRUB)
+    if settings is None or START not in settings:
+        return
+    menu, old_menu, old_settings = read(MENU), read(Path(f"{MENU}{BACKUP}")), read(Path(f"{GRUB}{BACKUP}"))
+    plain = without_block(settings)
+    if old_settings is not None and plain.rstrip("\n") == old_settings.rstrip("\n"):
+        plain = old_settings   # the same to the last byte
+    write(GRUB, plain)
+    try:
+        if shutil.which("grub-mkconfig"):
+            made = make_menu(menu or "")
+            # The old file itself, unless kernels or settings have changed since.
+            starts = lambda text: [l.strip() for l in text.splitlines() if re.match(r"\s*(menuentry|submenu|linux|initrd|chainloader)\b", l)]
+            install_menu(old_menu if old_menu and starts(old_menu) == starts(made) else made)
+        elif old_menu:
+            install_menu(old_menu)
+    except BaseException as e:
+        write(GRUB, settings)
+        if isinstance(e, ValueError):
+            sys.exit(f"The boot menu keeps its theme: {e}")
+        raise
+    sudo("rm", "-rf", MENU_THEME, f"{GRUB}{BACKUP}", f"{MENU}{BACKUP}")
+    sudo("rmdir", "--ignore-fail-on-non-empty", MENU_THEME.parent)
+    print("The boot menu is as it was before.")
+
+
 if os.geteuid() == 0:
     sys.exit("Run this as your normal user; it asks for your password when needed.")
 args = sys.argv[1:]
 try:
     if args == ["setup"]:
         setup()
+    elif args == ["boot"]:
+        boot()
     elif args == ["sync"]:
         sync()
     elif args[:1] == ["preview"] and len(args) < 3:
         preview(*args[1:])
     elif args == ["restore"]:
-        restore_sddm()
+        try:
+            restore_sddm()
+        finally:   # one must not keep the other from being restored
+            restore_grub()
     else:
-        sys.exit("Usage: porsche-login {setup|sync|preview [THEME]|restore}")
+        sys.exit("Usage: porsche-login {setup|boot|sync|preview [THEME]|restore}")
 except subprocess.CalledProcessError as e:
     sys.exit(f"Stopped: {' '.join(map(str, e.cmd))} did not work.")
