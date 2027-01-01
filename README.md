@@ -28,7 +28,7 @@
 
 ### Porsche RetroWave
 
-The preview above. A curved digital rev counter shows the CPU load over a retrowave road that speeds up as the load rises. Memory, disk, load and a CPU trace sit on either side. Play music and the rev counter dances to it.
+The preview above. A curved digital rev counter shows the CPU load over a retrowave road that speeds up as the load rises. Memory, disk, load and a CPU trace sit on either side. Play music and the rev counter dances to it. The weather is the one outside: rain and snow come towards you from the horizon, fog lies on it, and a wet road mirrors the neon.
 
 ### Night Harbor
 

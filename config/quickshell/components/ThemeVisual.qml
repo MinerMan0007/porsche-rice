@@ -21,6 +21,13 @@ Item {
     property real reference: 0.1      // recent maximum, so quiet volumes still show
     // Weather outside; without a forecast it is dry and the clock decides on night.
     readonly property int weatherCode: Weather.data?.current.weather_code ?? 0
+    readonly property bool storm: weatherCode >= 95
+    readonly property bool snow: Weather.snowy(weatherCode)
+    readonly property bool rain: storm || (weatherCode >= 51 && !snow)
+    readonly property bool fog: weatherCode === 45 || weatherCode === 48
+    // Drizzle and light showers are thin; heavy rain and storms are dense.
+    readonly property real rainfall: !rain && !snow ? 0 : weatherCode <= 55 || [61, 71, 80, 85].includes(weatherCode) ? 0.5
+        : storm || [65, 75, 82, 86].includes(weatherCode) ? 1 : 0.75
     readonly property bool night: Weather.data ? Weather.data.current.is_day === 0 : Time.now.getHours() < 7 || Time.now.getHours() >= 19
     property var history: Array(40).fill(0)   // CPU, one value every 2 s
 

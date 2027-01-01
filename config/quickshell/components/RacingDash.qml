@@ -1,5 +1,6 @@
 // Porsche RetroWave: a curved digital rev counter over a road that moves with the CPU load.
 // Music makes the rev counter dance and the road glow; the lit part stays the CPU load.
+// The weather on the road is the one outside.
 import QtQuick
 import QtQuick.Shapes
 import qs.styles
@@ -106,6 +107,8 @@ Item {
             }
         }
     }
+
+    RoadWeather { x: road.x; y: road.y; scene: root.scene; road: road }
 
     // Speed lines, leaving the centre to both sides
     Repeater {
