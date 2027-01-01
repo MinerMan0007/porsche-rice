@@ -98,7 +98,7 @@ if [[ ! -e $local_lua ]]; then
             hyprctl monitors 2>/dev/null | awk '
                 /^Monitor /  { name = $2 }
                 /^\t[0-9]+x[0-9]+@/ { split($1, m, "@"); printf "hl.monitor({ output = \"%s\", mode = \"%s@%d\", position = \"%s\", scale = 1 })\n", name, m[1], m[2] + 0.5, $3 }' || true
-            layout=$(hyprctl getoption input:kb_layout 2>/dev/null | sed -n 's/^str: //p')
+            layout=$(hyprctl getoption input:kb_layout 2>/dev/null | sed -n 's/^str: //p' || true)   # fails outside Hyprland
             if [[ $layout =~ ^[a-z,]+$ ]]; then echo "hl.config({ input = { kb_layout = \"$layout\" } })"; fi
         } >"$local_lua"
     fi
