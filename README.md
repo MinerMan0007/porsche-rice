@@ -21,6 +21,7 @@
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots, a system tray and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with the cover in a ring that moves to the beat, and a network monitor.
 - **A farewell.** Restart and shut down play a short scene in the style of the theme: the lights of a race start, or a city going dark. `Esc` cancels it.
+- **Popups** for volume, brightness and the song that has just started.
 - **Animated wallpaper** for each theme, from a video or an image.
 - **Works without a GPU.** A lighter profile is chosen automatically, for example in a virtual machine.
 - **Reversible.** The installer backs up the files it replaces and can restore them.
