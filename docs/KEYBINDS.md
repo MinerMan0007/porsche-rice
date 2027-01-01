@@ -8,6 +8,7 @@ The keyboard button in the bar shows the shortcuts in use, read live from Hyprla
 | `Super` + `Space` or `R` | Application launcher |
 | `Super` + `A` | Control center |
 | `Super` + `N` | Notifications |
+| `Super` + `F5` / `F6` | Brightness down / up |
 | `Super` + `W` | Animated wallpaper on/off |
 | `Super` + `L` | Lock screen |
 | `Super` + `Shift` + `R` | Restart the shell |

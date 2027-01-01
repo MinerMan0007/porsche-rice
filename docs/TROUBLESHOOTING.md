@@ -14,7 +14,7 @@
 
 **No notifications.** Another daemon may own the service. `busctl --user status org.freedesktop.Notifications` shows which one. Stop it, then press `Super`+`Shift`+`R`.
 
-**A control is missing.** Brightness, battery, temperature and microphone only appear when the hardware exists. Bluetooth says “No adapter” without one; otherwise check `systemctl status bluetooth`.
+**A control is missing.** Battery, temperature and microphone only appear when the hardware exists. Bluetooth says “No adapter” without one; otherwise check `systemctl status bluetooth`.
 
 **Night light does nothing.** Run `hyprsunset -t 4200` in a terminal to see the error.
 

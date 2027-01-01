@@ -84,7 +84,7 @@ Popout {
 
         NeonSlider { visible: Audio.available; width: parent.width; icon: Audio.icon; value: Audio.volume; dimmed: Audio.muted; onMoved: v => Audio.setVolume(v); onIconClicked: Audio.toggleMute() }
         NeonSlider { visible: Audio.micAvailable; width: parent.width; icon: Audio.micMuted ? Icons.micOff : Icons.mic; value: Audio.micVolume; dimmed: Audio.micMuted; onMoved: v => Audio.setMicVolume(v); onIconClicked: Audio.toggleMic() }
-        NeonSlider { visible: Brightness.available; width: parent.width; icon: Icons.brightness; value: Brightness.value; onMoved: v => Brightness.apply(v) }
+        NeonSlider { width: parent.width; icon: Icons.brightness; value: Brightness.value; onMoved: v => Brightness.apply(v) }
 
         Rectangle {
             visible: Battery.available

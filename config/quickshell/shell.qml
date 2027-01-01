@@ -18,6 +18,7 @@ ShellRoot {
             LazyLoader { active: Config.showWidgets; DesktopWidgets { screen: perScreen.modelData } }
             LazyLoader { active: Config.showWidgets; ThemeVisualWindow { screen: perScreen.modelData } }
             ThemeTransition { screen: perScreen.modelData }
+            Dimmer { screen: perScreen.modelData }
             LazyLoader { active: Power.action !== ""; PowerDown { screen: perScreen.modelData } }
         }
     }
@@ -42,5 +43,7 @@ ShellRoot {
         target: "shell"
         function toggle(panel: string): void { Ui.toggle(panel); }
         function close(): void { Ui.close(); }
+        function brighter(): void { Brightness.step(0.05); }
+        function dimmer(): void { Brightness.step(-0.05); }
     }
 }

@@ -97,6 +97,7 @@ Packages stay installed after `--uninstall`.
 | `Super` + `Space` | Launcher |
 | `Super` + `A` | Control center |
 | `Super` + `N` | Notifications |
+| `Super` + `F5` / `F6` | Brightness down / up |
 | `Super` + `Enter` | Terminal |
 | `Super` + `E` | Files |
 | `Super` + `C` | Close window |
