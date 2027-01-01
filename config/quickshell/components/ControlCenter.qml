@@ -23,7 +23,8 @@ Popout {
         if (confirm && confirming !== action) { confirming = action; reset.restart(); return; }
         confirming = "";
         Ui.close();
-        Quickshell.execDetached(command);
+        if (action === "Restart" || action === "Shut down") Power.begin(action, command);
+        else Quickshell.execDetached(command);
     }
 
     Column {

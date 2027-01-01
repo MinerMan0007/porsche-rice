@@ -18,6 +18,7 @@ ShellRoot {
             LazyLoader { active: Config.showWidgets; DesktopWidgets { screen: perScreen.modelData } }
             LazyLoader { active: Config.showWidgets; ThemeVisualWindow { screen: perScreen.modelData } }
             ThemeTransition { screen: perScreen.modelData }
+            LazyLoader { active: Power.action !== ""; PowerDown { screen: perScreen.modelData } }
         }
     }
 
