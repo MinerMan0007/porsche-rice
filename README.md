@@ -19,6 +19,7 @@
 - **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
 - **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin, Firefox and Spotify.
 - **A sign-in screen to match.** SDDM shows the clock and the centrepiece where the desktop has them. Each key raises the revs or lights more floors.
+- **A terminal in colour.** Commands light up as you type, with suggestions, a prompt that knows git, and file icons.
 - **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots, a system tray and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with the cover in a ring that moves to the beat, and a network monitor.
 - **A farewell.** Restart and shut down play a short scene in the style of the theme: the lights of a race start, or a city going dark. `Esc` cancels it.
@@ -69,6 +70,20 @@ Choose the user, session and keyboard layout with the mouse, or with `Tab`, the 
 
 The theme belongs to root; only its colours and wallpaper, in `/var/lib/porsche-rice`, belong to you. That is why switching themes does not ask for a password. Cannot sign in? See [Troubleshooting](docs/TROUBLESHOOTING.md).
 
+### Terminal
+
+New kitty windows use zsh. A command turns green when it exists and red when it does not, and the rest of a command you have used before appears in grey. Everything uses the theme's colours and changes with it.
+
+| Keys or command | Action |
+|---|---|
+| `→` | Accept the grey suggestion |
+| `Tab` | Choose files and options from a menu |
+| `Ctrl` + `R` | Search the history |
+| `↑` | Earlier commands that start the same |
+| `ls` `ll` `la` `lt` | Files with icons; with details, hidden files, or as a tree |
+
+Your login shell stays as it is, so aliases in `~/.bashrc` do not come along: put them in `~/.zshrc`, below the line the installer adds. To go back to bash in kitty, add `shell bash` at the end of `~/.config/kitty/kitty.conf`.
+
 ### Boot menu
 
 Optional, for computers that start with GRUB. The wallpaper, colours and name of the current theme, with a ring of lights that counts down:
@@ -108,7 +123,7 @@ Then:
 <summary><b>What the installer changes</b></summary>
 
 - Replaces `hypr/hyprland.lua`, `hypr/hyprlock.conf`, `hypr/porsche/`, `quickshell/` and `fastfetch/config.jsonc` in `~/.config`, after backing them up to `~/.local/share/porsche-rice/backups/`.
-- Adds one `include` line to `kitty.conf`.
+- Adds one line to `kitty.conf` and one to `.zshrc`.
 - Puts the `porsche-*` commands in `~/.local/bin`.
 - Sets the colours and icons of Dolphin.
 - Adds a stylesheet to your default Firefox profile; bookmarks and extensions are not touched. Two files in `/usr/lib/firefox` let it change colours while open.

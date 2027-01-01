@@ -1,0 +1,57 @@
+# The prompt. Colours are the 16 terminal colours, so they follow the theme at once.
+"$schema" = "https://starship.rs/config-schema.json"
+
+format = """
+[](cyan)[ ](fg:black bg:cyan)$directory$git_branch$git_status[](fg:prev_bg)$python$nodejs$rust$cmd_duration
+$character"""
+
+[directory]
+format = "[](fg:prev_bg bg:purple)[ $path$read_only ]($style)"
+style = "bold fg:black bg:purple"
+truncation_length = 3
+truncate_to_repo = false
+truncation_symbol = "…/"
+read_only = " "
+
+[git_branch]
+format = "[](fg:prev_bg bg:blue)[ $symbol$branch ]($style)"
+style = "bold fg:black bg:blue"
+symbol = " "
+truncation_length = 28
+
+[git_status]
+format = "([$all_status$ahead_behind ]($style))"
+style = "bold fg:black bg:blue"
+modified = "!$count"
+staged = "+$count"
+untracked = "?$count"
+deleted = "-$count"
+renamed = "~$count"
+stashed = ""
+conflicted = "=$count"
+ahead = "⇡$count"
+behind = "⇣$count"
+diverged = "⇡$ahead_count⇣$behind_count"
+
+[python]
+format = " [$symbol$version]($style)"
+symbol = " "
+style = "yellow"
+
+[nodejs]
+format = " [$symbol$version]($style)"
+symbol = " "
+style = "green"
+
+[rust]
+format = " [$symbol$version]($style)"
+symbol = " "
+style = "red"
+
+[cmd_duration]
+format = " [ $duration]($style)"
+style = "yellow"
+
+[character]
+success_symbol = "[❯](bold cyan)"
+error_symbol = "[❯](bold red)"

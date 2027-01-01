@@ -10,6 +10,8 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 conf="${XDG_CONFIG_HOME:-$HOME/.config}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}/porsche-rice"
 bin="$HOME/.local/bin"
+zshrc="${ZDOTDIR:-$HOME}/.zshrc"
+zshline="source \"${conf/#"$HOME"/\$HOME}/zsh/porsche.zsh\""
 stamp="$(date +%Y%m%d-%H%M%S)"
 backup="$data/backups/$stamp"
 packages=1 dry=0 uninstall=0
@@ -34,8 +36,8 @@ run()  { if ((dry)); then printf '    would run: %s\n' "$*"; else "$@"; fi; }
 [[ ${ID:-} == arch || " ${ID_LIKE:-} " == *" arch "* ]] || { warn "This installer supports Arch Linux only (found: ${ID:-unknown})."; exit 1; }
 
 # What this rice owns: source in the repository -> destination.
-sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf bin/porsche-wallpaper bin/porsche-shell bin/porsche-theme bin/porsche-spotify bin/porsche-firefox bin/porsche-login config/firefox config/sddm config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
-targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$bin/porsche-theme" "$bin/porsche-spotify" "$bin/porsche-firefox" "$bin/porsche-login" "$data/firefox" "$data/sddm" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
+sources=(config/hypr/porsche config/hypr/hyprlock.conf config/quickshell config/fastfetch/config.jsonc config/kitty/porsche.conf config/kitty/porsche-shell.py config/zsh/porsche.zsh config/zsh/starship.toml bin/porsche-wallpaper bin/porsche-shell bin/porsche-theme bin/porsche-spotify bin/porsche-firefox bin/porsche-login config/firefox config/sddm config/dolphin/PorscheRetrowave.colors config/dolphin/fonts.conf config/hypr/hyprland.lua)
+targets=("$conf/hypr/porsche" "$conf/hypr/hyprlock.conf" "$conf/quickshell" "$conf/fastfetch/config.jsonc" "$conf/kitty/porsche.conf" "$conf/kitty/porsche-shell.py" "$conf/zsh/porsche.zsh" "$conf/zsh/porsche-starship.toml" "$bin/porsche-wallpaper" "$bin/porsche-shell" "$bin/porsche-theme" "$bin/porsche-spotify" "$bin/porsche-firefox" "$bin/porsche-login" "$data/firefox" "$data/sddm" "${data%/*}/color-schemes/PorscheRetrowave.colors" "$conf/fontconfig/conf.d/60-porsche-dolphin.conf" "$conf/hypr/hyprland.lua")
 
 if ((uninstall)); then
     # The oldest backup holds the original files; later ones hold this rice.
@@ -51,6 +53,13 @@ if ((uninstall)); then
         if [[ -e $t ]]; then run mkdir -p "$data/removed/$stamp/$(dirname "$rel")"; run mv "$t" "$data/removed/$stamp/$rel"; fi
         if [[ -e $last/$rel ]]; then run mkdir -p "$(dirname "$t")"; run cp -a "$last/$rel" "$t"; fi
     done
+    # .zshrc is yours: only our line is taken out.
+    if grep -qxF "$zshline" "$zshrc" 2>/dev/null; then
+        if ((dry)); then echo "    would remove from $zshrc: $zshline"; else
+            rest=$(grep -vxF "$zshline" "$zshrc" || true)
+            if [[ -n $rest ]]; then printf '%s\n' "$rest" >"$zshrc"; else rm "$zshrc"; fi
+        fi
+    fi
     if command -v kwriteconfig6 >/dev/null; then
         run kwriteconfig6 --file dolphinrc --group UiSettings --key ColorScheme --delete
         run kwriteconfig6 --file dolphinrc --group Icons --key Theme --delete
@@ -142,6 +151,16 @@ if ! grep -qxF 'include porsche.conf' "$kitty" 2>/dev/null; then
     info "Adding 'include porsche.conf' to kitty.conf"
     if [[ -f $kitty ]]; then run mkdir -p "$backup/.config/kitty"; run cp -a "$kitty" "$backup/.config/kitty/kitty.conf"; fi
     if ((!dry)); then printf 'include porsche.conf\n' >>"$kitty"; fi
+fi
+
+# .zshrc is yours too. The line goes first, so your own settings win.
+if ! grep -qxF "$zshline" "$zshrc" 2>/dev/null; then
+    info "Adding one line to ${zshrc/#"$HOME"/\~}"
+    if ((!dry)); then
+        old=""
+        if [[ -f $zshrc ]]; then mkdir -p "$backup"; cp -aL "$zshrc" "$backup/.zshrc"; old=$(<"$zshrc"); fi
+        printf '%s\n' "$zshline" ${old:+"$old"} >"$zshrc"
+    fi
 fi
 
 # Dolphin rewrites dolphinrc itself, so only the theme keys are set. They apply to
