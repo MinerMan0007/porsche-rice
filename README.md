@@ -18,7 +18,7 @@
 
 - **Two themes, two centrepieces.** Switching sweeps neon speed lines or a signal glitch across the screen, without restarting the shell.
 - **One look everywhere.** A theme also colours the lock screen, window borders, kitty, Dolphin, Firefox and Spotify.
-- **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots and a live list of your shortcuts.
+- **Complete shell.** Bar, launcher, control center, notifications, calendar, weather, screenshots, a system tray and a live list of your shortcuts.
 - **Desktop widgets.** Clock, weather, music player with the cover in a ring that moves to the beat, and a network monitor.
 - **A farewell.** Restart and shut down play a short scene in the style of the theme: the lights of a race start, or a city going dark. `Esc` cancels it.
 - **Animated wallpaper** for each theme, from a video or an image.

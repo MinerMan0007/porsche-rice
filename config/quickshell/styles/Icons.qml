@@ -43,6 +43,7 @@ Singleton {
     readonly property string keyboard: "\u{F030C}"
     readonly property string left: "\u{F0141}"
     readonly property string right: "\u{F0142}"
+    readonly property string check: "\u{F012C}"
     readonly property string plus: "\u{F0415}"
     readonly property string trash: "\u{F0A7A}"
     readonly property string sun: "\u{F0599}"
