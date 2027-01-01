@@ -268,6 +268,7 @@ def apply(theme):
 
     write(out / "id", theme["id"] + "\n")
     write(out / "current.json", json.dumps(theme, indent=1) + "\n")   # Quickshell watches this
+    run(Path(__file__).resolve().with_name("porsche-login"), "sync")   # the sign-in screen, if it is installed
 
     scheme = dolphin(theme)
     if scheme:

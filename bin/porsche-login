@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""The sign-in screen in the style of the desktop theme: setup | sync | preview [THEME] | restore
+
+  setup    install the SDDM theme and choose it; asks for your password
+  sync     give it the colours and wallpaper of a new theme (porsche-theme does this)
+  preview  show it in a window, for the current theme or another one
+  restore  take it out again and bring back the settings from before
+
+The theme itself belongs to root. Its colours and wallpaper are in /var/lib/porsche-rice,
+which belongs to you, so changing the desktop theme never asks for a password.
+Nothing here restarts SDDM: changes show the next time you log out.
+"""
+import json, os, re, shutil, subprocess, sys, tempfile, time
+from pathlib import Path
+
+home = Path.home()
+config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "porsche-rice"
+source = data / "sddm"                    # installed from config/sddm
+shared = Path("/var/lib/porsche-rice")
+NAME = "porsche-rice"
+GREETER = "sddm-greeter-qt6"
+THEME = Path("/usr/share/sddm/themes") / NAME
+CHOICE = Path("/etc/sddm.conf.d/zz-porsche-rice.conf")
+MAIN = Path("/etc/sddm.conf")             # read after sddm.conf.d, so its Current= would win
+BEFORE, CREATED = "# before: ", "# sddm.conf.d did not exist\n"
+CURRENT = re.compile(r"[ \t]*Current[ \t]*=")
+
+
+def sudo(*command, **options):
+    return subprocess.run(["sudo", *map(str, command)], check=True, text=True, **options)
+
+
+def read(path):
+    """The text of a file, or None. Asks root when it is not ours to read."""
+    try:
+        return path.read_text()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except PermissionError:
+        if subprocess.run(["sudo", "test", "-f", path]).returncode:
+            return None
+        return sudo("cat", path, stdout=subprocess.PIPE).stdout
+
+
+def write(path, text, mode="644"):
+    """Write a file as root. An existing one keeps its owner and mode."""
+    with tempfile.NamedTemporaryFile("w") as tmp:
+        tmp.write(text)
+        tmp.flush()
+        if read(path) is None:
+            sudo("install", "-Dm" + mode, tmp.name, path)
+        else:
+            sudo("cp", "--no-preserve=all", tmp.name, path)
+
+
+def theme(name=None):
+    """A theme by its id, or the current one."""
+    file = config / f"quickshell/themes/{name}.json" if name else data / "theme/current.json"
+    if name and not re.fullmatch(r"[a-z0-9-]+", name) or not file.is_file():
+        sys.exit(f"Unknown theme: {name}" if name else "No theme chosen yet. Run: porsche-theme apply")
+    return {"id": name, **json.loads(file.read_text())}
+
+
+def still(t):
+    """The wallpaper of a theme as a picture; porsche-wallpaper makes it."""
+    return (data if t["id"] == "porsche" else data / "themes" / t["id"]) / "lock.png"
+
+
+def fill(folder, t, **extra):
+    """Write theme.conf and lock.png for the sign-in screen, each in one step."""
+    values = {"id": t["id"], **t["colors"], **t.get("style", {}), **extra}
+    animations = subprocess.run("gsettings get org.gnome.desktop.interface enable-animations", shell=True, capture_output=True, text=True).stdout
+    if animations.strip() == "false":
+        values["motion"] = "reduced"
+    tmp = folder / f".new.{os.getpid()}"
+    try:
+        tmp.write_text("[General]\n" + "".join(f'{k}="{v}"\n' for k, v in values.items()))
+        tmp.chmod(0o644)
+        tmp.replace(folder / "theme.conf")
+        picture, target = still(t), folder / "lock.png"
+        if not picture.is_file():
+            target.unlink(missing_ok=True)   # a gradient is shown instead
+        elif not target.is_file() or (target.stat().st_size, target.stat().st_mtime) != (picture.stat().st_size, picture.stat().st_mtime):
+            shutil.copy2(picture, tmp)
+            tmp.chmod(0o644)
+            tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def build(folder, t, **extra):
+    """The whole theme in a folder of its own, to try it without installing."""
+    shutil.copytree(source, folder, dirs_exist_ok=True)
+    (folder / "data").mkdir()
+    fill(folder / "data", t, **extra)
+
+
+def check(folder):
+    """Start the theme unseen. SDDM shows a plain screen of its own when a theme is broken."""
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
+           "QT_FORCE_STDERR_LOGGING": "1", "QT_LOGGING_RULES": "default.debug=true"}   # else Qt writes to the journal
+    with tempfile.TemporaryFile("w+") as log:
+        greeter = subprocess.Popen([GREETER, "--test-mode", "--theme", folder], env=env, stdout=log, stderr=log)
+        text, end = "", time.time() + 20
+        while greeter.poll() is None and time.time() < end and "Adding view" not in text:
+            time.sleep(0.2)
+            text = log.seek(0) or log.read()
+        time.sleep(1)   # errors while it runs
+        alive = greeter.poll() is None
+        if alive:
+            greeter.terminate()
+            greeter.wait()
+        text = log.seek(0) or log.read()
+    if not alive or "Adding view" not in text or "Fallback to embedded theme" in text:
+        sys.exit(f"The sign-in screen does not work here, so nothing was installed.\n{text.strip()}")
+    for line in text.splitlines():
+        if ".qml:" in line:
+            print(line, file=sys.stderr)
+
+
+def replace_current(text, new):
+    """Give every Current= under [Theme] a new line: new(old line)."""
+    section, lines = "", text.splitlines(True)
+    for i, line in enumerate(lines):
+        if line.strip().startswith("["):
+            section = line.strip()
+        elif section == "[Theme]" and CURRENT.match(line):
+            lines[i] = new(line.rstrip("\n")) + "\n"
+    return "".join(lines)
+
+
+def ours(line):
+    return line.split("=", 1)[1].split("#")[0].strip() == NAME
+
+
+def setup():
+    if not shutil.which(GREETER):
+        sys.exit("SDDM with Qt 6 is not installed.")
+    t = theme()
+    with tempfile.TemporaryDirectory() as tmp:
+        built = Path(tmp) / NAME
+        build(built, t)
+        check(built)
+
+    sudo("install", "-d", "-m755", "-o", os.getuid(), "-g", os.getgid(), shared)
+    fill(shared, t)
+    sudo("rm", "-rf", THEME)
+    sudo("install", "-d", "-m755", THEME)
+    sudo("install", "-m644", *sorted(f for f in source.iterdir() if f.is_file()), THEME)
+    sudo("ln", "-s", shared, THEME / "data")
+
+    # Remember what /etc/sddm.conf said, in the file that restore removes.
+    old = read(CHOICE)
+    notes = [CREATED] if old is None and not CHOICE.parent.exists() or old and CREATED in old else []
+    before = [l for l in (old or "").splitlines(True) if l.startswith(BEFORE)]
+    main = read(MAIN)
+    if main is not None:
+        found = []
+        replace_current(main, lambda line: found.append(line) or line)
+        if not all(map(ours, found)):
+            before = [f"{BEFORE}{line}\n" for line in found]
+    write(CHOICE, f"# Written by porsche-login. To undo: porsche-login restore\n{''.join(notes + before)}[Theme]\nCurrent={NAME}\n")
+    if main is not None:
+        changed = replace_current(main, lambda line: line if ours(line) else f"Current={NAME}")
+        if changed != main:
+            write(MAIN, changed)
+    print("The sign-in screen is installed. You will see it the next time you log out.")
+    print("If you ever cannot sign in: Ctrl+Alt+F3, log in there, then run ~/.local/bin/porsche-login restore")
+
+
+def sync():
+    if shared.is_dir() and os.access(shared, os.W_OK):
+        fill(shared, theme())
+
+
+def preview(name=None):
+    if not shutil.which(GREETER):
+        sys.exit("SDDM with Qt 6 is not installed.")
+    with tempfile.TemporaryDirectory() as tmp:
+        built = Path(tmp) / NAME
+        build(built, theme(name), preview="true")
+        print('In the preview the password "right" is accepted and any other is wrong. The power buttons do nothing.')
+        print("Close it with the shortcut that closes windows (Super+C).")
+        try:
+            subprocess.run([GREETER, "--test-mode", "--theme", built], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except KeyboardInterrupt:
+            pass
+
+
+def restore_sddm():
+    """First the choice, then the files, so that SDDM never looks for a missing theme."""
+    old, main = read(CHOICE), read(MAIN)
+    before = [l[len(BEFORE):].rstrip("\n") for l in (old or "").splitlines(True) if l.startswith(BEFORE)]
+    if main is not None:
+        # A theme chosen since then stays.
+        changed = replace_current(main, lambda line: (before.pop(0) if before else "Current=") if ours(line) else line)
+        if changed != main:
+            write(MAIN, changed)
+    if old is not None:
+        sudo("rm", "-f", CHOICE)
+        if CREATED in old:
+            sudo("rmdir", "--ignore-fail-on-non-empty", CHOICE.parent)
+    there = [p for p in (THEME, shared) if p.exists()]
+    if there:
+        sudo("rm", "-rf", *there)
+    if old is not None or there:
+        print("The sign-in screen is as it was before. It shows the next time you log out.")
+
+
+if os.geteuid() == 0:
+    sys.exit("Run this as your normal user; it asks for your password when needed.")
+args = sys.argv[1:]
+try:
+    if args == ["setup"]:
+        setup()
+    elif args == ["sync"]:
+        sync()
+    elif args[:1] == ["preview"] and len(args) < 3:
+        preview(*args[1:])
+    elif args == ["restore"]:
+        restore_sddm()
+    else:
+        sys.exit("Usage: porsche-login {setup|sync|preview [THEME]|restore}")
+except subprocess.CalledProcessError as e:
+    sys.exit(f"Stopped: {' '.join(map(str, e.cmd))} did not work.")
